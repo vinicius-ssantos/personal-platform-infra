@@ -1,5 +1,7 @@
 # VPS-M6 — Preparação do piloto de observabilidade
 
+**BLOQUEADO PARA IMPLANTAÇÃO:** análise Trivy identificou ocorrências críticas/altas nas quatro imagens. Consultar [qualificação de imagens](vps-m6-image-qualification.md). Não aplicar este overlay até qualificação de versões corrigidas.
+
 Este overlay é exclusivo do piloto sintético da nova VPS; não é aplicado pelo overlay VPS geral. Não implantar antes de M4 qualificada e verificação de imagens, disponibilidade e quotas. Os manifests legados e seus serviços permanecem inalterados. As versões existentes foram fixadas por digest para reproduzir o piloto; não há avaliação de vulnerabilidades nem promoção de produção.
 
 | Serviço | CPU limite | RAM limite |
