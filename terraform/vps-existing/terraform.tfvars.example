@@ -1,0 +1,4 @@
+provider_name = "hostinger"
+hostname      = "example-vps"
+ipv4_address  = "203.0.113.10"
+operator_user = "deploy"

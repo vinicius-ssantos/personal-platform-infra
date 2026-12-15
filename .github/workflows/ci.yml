@@ -86,16 +86,27 @@ jobs:
         run: |
           terraform -chdir=terraform/cloudflare fmt -check -recursive
           terraform -chdir=terraform/vps fmt -check -recursive
+          terraform -chdir=terraform/vps-existing fmt -check -recursive
 
       - name: Terraform init without backend
         run: |
           terraform -chdir=terraform/cloudflare init -backend=false
           terraform -chdir=terraform/vps init -backend=false
+          terraform -chdir=terraform/vps-existing init -backend=false
 
       - name: Terraform validate
         run: |
           terraform -chdir=terraform/cloudflare validate
           terraform -chdir=terraform/vps validate
+          terraform -chdir=terraform/vps-existing validate
+
+      - name: Verify external VPS metadata plan safety
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_vps_existing_plan.py' -v
+          terraform -chdir=terraform/vps-existing plan -input=false -var-file=terraform.tfvars.example -out=fixture.tfplan
+          terraform -chdir=terraform/vps-existing show -json fixture.tfplan | python3 scripts/verify-vps-existing-plan.py
+          rm terraform/vps-existing/fixture.tfplan
 
       - name: Install kubectl
         uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4.0.1
@@ -225,16 +236,27 @@ jobs:
         run: |
           terraform -chdir=terraform/cloudflare fmt -check -recursive
           terraform -chdir=terraform/vps fmt -check -recursive
+          terraform -chdir=terraform/vps-existing fmt -check -recursive
 
       - name: Terraform init without backend
         run: |
           terraform -chdir=terraform/cloudflare init -backend=false
           terraform -chdir=terraform/vps init -backend=false
+          terraform -chdir=terraform/vps-existing init -backend=false
 
       - name: Terraform validate
         run: |
           terraform -chdir=terraform/cloudflare validate
           terraform -chdir=terraform/vps validate
+          terraform -chdir=terraform/vps-existing validate
+
+      - name: Verify external VPS metadata plan safety
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_vps_existing_plan.py' -v
+          terraform -chdir=terraform/vps-existing plan -input=false -var-file=terraform.tfvars.example -out=fixture.tfplan
+          terraform -chdir=terraform/vps-existing show -json fixture.tfplan | python3 scripts/verify-vps-existing-plan.py
+          rm terraform/vps-existing/fixture.tfplan
 
       - name: Install kubectl
         uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4.0.1

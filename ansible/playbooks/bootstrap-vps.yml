@@ -22,6 +22,17 @@
     create_operator_user: false
     operator_user: "{{ ansible_user }}"
 
+  pre_tasks:
+    - name: Detect existing Hostinger M1 hardening
+      ansible.builtin.stat:
+        path: /etc/ssh/sshd_config.d/00-platform-hardening.conf
+      register: existing_m1_hardening
+    - name: Reject legacy bootstrap on a hardened existing host
+      ansible.builtin.assert:
+        that:
+          - not existing_m1_hardening.stat.exists
+        fail_msg: Use adopt-existing-vps.yml for the existing hardened host; K3s belongs to M3.
+
   tasks:
     - name: Create operator user with sudo access
       when: create_operator_user | bool
