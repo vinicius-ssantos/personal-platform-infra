@@ -1,0 +1,75 @@
+---
+# Only prepares empty platform directories. No SSH/UFW changes, package changes,
+# provisioning, or Kubernetes installation. Existing unexpected paths fail closed.
+- name: Adopt existing VPS filesystem baseline
+  hosts: all
+  gather_facts: false
+  vars:
+    m2_action: converge
+    m2_expected_hostname: ""
+  tasks:
+    - name: Validate explicit target and action
+      ansible.builtin.assert:
+        that:
+          - m2_expected_hostname | length > 0
+          - m2_action in ['converge', 'rollback']
+          - m2_action != 'rollback' or (m2_rollback_confirm | default(false) | bool)
+    - name: Verify hardened host before making changes
+      ansible.builtin.raw: >
+        test "$(hostname)" = {{ m2_expected_hostname | quote }} &&
+        test "$(id -un)" = deploy &&
+        test "$(sudo -n id -u)" = 0 &&
+        sudo -n /usr/sbin/sshd -t &&
+        sudo -n /usr/sbin/sshd -T | grep -x 'permitrootlogin no' >/dev/null &&
+        sudo -n ufw status | grep -x 'Status: active' >/dev/null
+      changed_when: false
+      check_mode: false
+    - name: Apply or roll back only M2-owned empty directories
+      ansible.builtin.raw: |
+        sudo -n /bin/bash -s <<'M2_SCRIPT'
+        set -euo pipefail
+        base=/opt/personal-platform
+        marker="$base/.vps-m2-owned"
+        action={{ m2_action | quote }}
+        dry={{ ansible_check_mode | ternary('yes','no') | quote }}
+        test ! -L "$base"
+        if [ "$action" = rollback ]; then
+          if [ ! -e "$base" ]; then echo M2_NO_CHANGE; exit 0; fi
+          test -f "$marker" && test ! -L "$marker"
+          test "$(stat -c '%u:%g:%a' "$marker")" = 0:0:600
+          test "$(cat "$marker")" = vps-m2-owned
+          for d in data backups logs; do
+            test -d "$base/$d" && test ! -L "$base/$d"
+            test -z "$(find "$base/$d" -mindepth 1 -maxdepth 1 -print -quit)"
+          done
+          test "$(find "$base" -mindepth 1 -maxdepth 1 | wc -l)" = 4
+          if [ "$dry" = yes ]; then echo M2_CHANGED; exit 0; fi
+          rmdir "$base/data" "$base/backups" "$base/logs"
+          rm "$marker"
+          rmdir "$base"
+          echo M2_CHANGED
+          exit 0
+        fi
+        if [ -e "$base" ]; then
+          test -d "$base" && test -f "$marker" && test ! -L "$marker"
+          test "$(stat -c '%u:%g:%a' "$marker")" = 0:0:600
+          test "$(cat "$marker")" = vps-m2-owned
+          for pair in '.:755' 'data:700' 'backups:700' 'logs:750'; do
+            path="$base/${pair%:*}"; mode="${pair#*:}"
+            test -d "$path" && test ! -L "$path"
+            test "$(stat -c '%u:%g:%a' "$path")" = "0:0:$mode"
+          done
+          echo M2_NO_CHANGE
+          exit 0
+        fi
+        if [ "$dry" = yes ]; then echo M2_CHANGED; exit 0; fi
+        install -d -m 0755 -o root -g root "$base"
+        install -d -m 0700 -o root -g root "$base/data" "$base/backups"
+        install -d -m 0750 -o root -g root "$base/logs"
+        umask 077
+        printf '%s\n' vps-m2-owned > "$marker"
+        echo M2_CHANGED
+        M2_SCRIPT
+      register: adoption
+      changed_when: "'M2_CHANGED' in adoption.stdout"
+      check_mode: false
