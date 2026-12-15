@@ -1,0 +1,4 @@
+- op: remove
+  path: /data/contact-points.yaml
+- op: remove
+  path: /data/policies.yaml

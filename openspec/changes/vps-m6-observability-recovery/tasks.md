@@ -7,5 +7,6 @@
 - [ ] Definir owner, destino externo, custódia de chave e retenção.
 - [x] Ensaio sintético Redis AOF criptografado, restauração e ACL.
 - [ ] Qualificar backup/restore PostgreSQL completo, Redis com custódia externa definitiva, estado K3s e SQLite quando implantado.
-- [ ] Implementar métricas, logs, retenção e alertas dentro das quotas; testar entrega.
+- [x] Preparar overlay isolado de observabilidade, fixar imagens e validar orçamento/rede estaticamente.
+- [ ] Qualificar implantação, métricas, logs, retenção e alertas reais dentro das quotas; testar entrega.
 - [ ] Integrar evidências e encerrar milestone.

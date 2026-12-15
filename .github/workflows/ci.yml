@@ -132,6 +132,9 @@ jobs:
           kubectl kustomize k8s/addons/keda-http/pilot > /dev/null
           echo "OK k8s/addons/keda-http/pilot"
 
+      - name: Validate isolated M6 monitoring pilot
+        run: kubectl kustomize k8s/bootstrap/vps-m6-monitoring | python3 scripts/verify-vps-m6-monitoring.py
+
       - name: Install kube-score
         run: |
           KUBE_SCORE_VERSION=1.20.0
