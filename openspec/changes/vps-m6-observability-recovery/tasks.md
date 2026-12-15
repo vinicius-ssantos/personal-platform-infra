@@ -5,6 +5,7 @@
 - [x] Confirmar conclusão do ensaio e registrar resultado.
 - [ ] Qualificar M4.
 - [ ] Definir owner, destino externo, custódia de chave e retenção.
-- [ ] Qualificar backup/restore PostgreSQL completo, Redis, estado K3s e SQLite quando implantado.
+- [x] Ensaio sintético Redis AOF criptografado, restauração e ACL.
+- [ ] Qualificar backup/restore PostgreSQL completo, Redis com custódia externa definitiva, estado K3s e SQLite quando implantado.
 - [ ] Implementar métricas, logs, retenção e alertas dentro das quotas; testar entrega.
 - [ ] Integrar evidências e encerrar milestone.
