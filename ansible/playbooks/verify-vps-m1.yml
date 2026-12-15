@@ -1,0 +1,67 @@
+---
+# Read-only desired-state verification for an already hardened Hostinger host.
+# Bootstrap/reconciliation of a fresh host belongs to M2.
+- name: Verify VPS M1 hardening
+  hosts: all
+  gather_facts: false
+  vars:
+    m1_operator: deploy
+  tasks:
+    - name: Verify dedicated admin and noninteractive elevation
+      ansible.builtin.raw: 'id -un; sudo -n /usr/bin/id -u'
+      register: identity
+      changed_when: false
+      check_mode: false
+    - name: Assert operator identity and elevation
+      ansible.builtin.assert:
+        that:
+          - identity.stdout_lines | map('trim') | list == [m1_operator, '0']
+    - name: Validate effective SSH policy
+      ansible.builtin.raw: 'sudo -n /usr/sbin/sshd -t && sudo -n /usr/sbin/sshd -T'
+      register: ssh_policy
+      changed_when: false
+      check_mode: false
+    - name: Assert effective SSH policy
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in ssh_policy.stdout_lines"
+          - "'passwordauthentication no' in ssh_policy.stdout_lines"
+          - "'kbdinteractiveauthentication no' in ssh_policy.stdout_lines"
+          - "'pubkeyauthentication yes' in ssh_policy.stdout_lines"
+          - "'authenticationmethods publickey' in ssh_policy.stdout_lines"
+          - "'maxauthtries 3' in ssh_policy.stdout_lines"
+    - name: Verify committed policy file checksums
+      ansible.builtin.raw: 'sudo -n sha256sum /etc/ssh/sshd_config.d/00-platform-hardening.conf /etc/fail2ban/jail.d/90-platform-sshd.local'
+      register: policy_hashes
+      changed_when: false
+      check_mode: false
+    - name: Assert policy files match desired state
+      ansible.builtin.assert:
+        that:
+          - "(lookup('ansible.builtin.file', playbook_dir + '/../files/vps-m1/00-platform-hardening.conf', rstrip=false) | hash('sha256')) in policy_hashes.stdout"
+          - "(lookup('ansible.builtin.file', playbook_dir + '/../files/vps-m1/90-platform-sshd.local', rstrip=false) | hash('sha256')) in policy_hashes.stdout"
+    - name: Read host firewall
+      ansible.builtin.raw: 'sudo -n ufw status verbose'
+      register: firewall
+      changed_when: false
+      check_mode: false
+    - name: Assert firewall default-deny and only SSH ingress
+      ansible.builtin.assert:
+        that:
+          - "'Status: active' in firewall.stdout"
+          - "'Default: deny (incoming), allow (outgoing), deny (routed)' in firewall.stdout"
+          - "(firewall.stdout_lines | select('search', 'ALLOW IN') | list | length) == 2"
+          - "(firewall.stdout_lines | select('search', '^22/tcp.*ALLOW IN') | list | length) == 2"
+          - "(firewall.stdout_lines | select('search', 'DENY IN|REJECT IN|LIMIT IN') | list | length) == 0"
+    - name: Check SSH, Docker, protection and updates
+      ansible.builtin.raw: 'sudo -n systemctl is-active ssh docker fail2ban unattended-upgrades && sudo -n systemctl is-enabled fail2ban unattended-upgrades && sudo -n fail2ban-client ping && sudo -n fail2ban-client get sshd maxretry'
+      register: services
+      changed_when: false
+      check_mode: false
+    - name: Assert protection service health
+      ansible.builtin.assert:
+        that:
+          - "(services.stdout_lines | select('equalto', 'active') | list | length) == 4"
+          - "(services.stdout_lines | select('equalto', 'enabled') | list | length) == 2"
+          - "'Server replied: pong' in services.stdout_lines"
+          - "'5' in services.stdout_lines"
