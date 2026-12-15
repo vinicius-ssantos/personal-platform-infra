@@ -1,0 +1,151 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: data
+data:
+  01-m5.sql: |
+    \set ON_ERROR_STOP on
+    \getenv app_a M5_APP_A_PASSWORD
+    \getenv app_b M5_APP_B_PASSWORD
+    CREATE ROLE m5_a LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION CONNECTION LIMIT 8 PASSWORD :'app_a';
+    CREATE ROLE m5_b LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION CONNECTION LIMIT 8 PASSWORD :'app_b';
+    CREATE DATABASE m5_a OWNER m5_a;
+    CREATE DATABASE m5_b OWNER m5_b;
+    REVOKE CONNECT ON DATABASE postgres, template1, m5_a, m5_b FROM PUBLIC;
+    GRANT CONNECT ON DATABASE m5_a TO m5_a;
+    GRANT CONNECT ON DATABASE m5_b TO m5_b;
+    \connect m5_a
+    CREATE EXTENSION vector;
+    \connect m5_b
+    CREATE EXTENSION vector;
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: platform-postgres
+  namespace: data
+spec:
+  clusterIP: None
+  selector: {app: platform-postgres}
+  ports:
+    - {name: postgres, port: 5432, targetPort: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: platform-postgres
+  namespace: data
+spec:
+  serviceName: platform-postgres
+  replicas: 1
+  selector:
+    matchLabels: {app: platform-postgres}
+  template:
+    metadata:
+      labels: {app: platform-postgres}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+          args: ["postgres", "-c", "max_connections=30", "-c", "shared_buffers=128MB", "-c", "password_encryption=scram-sha-256"]
+          env:
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: POSTGRES_INITDB_ARGS, value: "--auth-host=scram-sha-256 --auth-local=peer"}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: m5-postgres-admin, key: password}
+            - name: M5_APP_A_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: m5-postgres-a, key: password}
+            - name: M5_APP_B_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: m5-postgres-b, key: password}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          resources:
+            requests: {cpu: 200m, memory: 384Mi}
+            limits: {cpu: 500m, memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, postgres]
+            failureThreshold: 36
+            periodSeconds: 5
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, postgres]
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: postgres-data}
+        - name: init
+          configMap: {name: postgres-init}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: platform-redis
+  namespace: data
+spec:
+  clusterIP: None
+  selector: {app: platform-redis}
+  ports:
+    - {name: redis, port: 6379, targetPort: 6379}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: platform-redis
+  namespace: data
+spec:
+  serviceName: platform-redis
+  replicas: 1
+  selector:
+    matchLabels: {app: platform-redis}
+  template:
+    metadata:
+      labels: {app: platform-redis}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: redis
+          image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          args: ["redis-server", "--aclfile", "/etc/redis-acl/users.acl", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction", "--dir", "/data"]
+          ports:
+            - {name: redis, containerPort: 6379}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 200m, memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            tcpSocket: {port: redis}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: acl, mountPath: /etc/redis-acl, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: redis-data}
+        - name: acl
+          secret: {secretName: m5-redis-acl}

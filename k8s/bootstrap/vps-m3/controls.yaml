@@ -5,10 +5,10 @@ metadata:
   namespace: mcp
 spec:
   hard:
-    requests.cpu: "500m"
-    requests.memory: 1536Mi
-    limits.cpu: "1000m"
-    limits.memory: 3Gi
+    requests.cpu: "250m"
+    requests.memory: 1Gi
+    limits.cpu: "500m"
+    limits.memory: 2Gi
     pods: "12"
     services.nodeports: "0"
     services.loadbalancers: "0"
@@ -141,10 +141,10 @@ metadata:
   namespace: vos
 spec:
   hard:
-    requests.cpu: "250m"
-    requests.memory: 768Mi
-    limits.cpu: "500m"
-    limits.memory: 1536Mi
+    requests.cpu: "125m"
+    requests.memory: 512Mi
+    limits.cpu: "250m"
+    limits.memory: 1Gi
     pods: "12"
     services.nodeports: "0"
     services.loadbalancers: "0"
@@ -209,10 +209,10 @@ metadata:
   namespace: monitoring
 spec:
   hard:
-    requests.cpu: "250m"
-    requests.memory: 1Gi
-    limits.cpu: "500m"
-    limits.memory: 2Gi
+    requests.cpu: "125m"
+    requests.memory: 768Mi
+    limits.cpu: "250m"
+    limits.memory: 1536Mi
     pods: "12"
     services.nodeports: "0"
     services.loadbalancers: "0"

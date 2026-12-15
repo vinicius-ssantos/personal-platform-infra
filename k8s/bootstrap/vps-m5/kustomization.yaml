@@ -1,0 +1,4 @@
+resources:
+  - controls.yaml
+  - storage.yaml
+  - workloads.yaml
