@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base/monitoring
+  - prometheus-ingress.yaml
+patches:
+  - path: prometheus-patch.yaml
+  - path: loki-patch.yaml
+  - path: alloy-patch.yaml
+  - path: grafana-patch.yaml
+  - target:
+      kind: ConfigMap
+      name: grafana-alerting
+    path: alerting-lab-patch.yaml
+images:
+  - name: prom/prometheus
+    newName: prom/prometheus
+    newTag: v3.2.1
+    digest: sha256:6927e0919a144aa7616fd0137d4816816d42f6b816de3af269ab065250859a62
+  - name: grafana/loki
+    newName: grafana/loki
+    newTag: 3.4.2
+    digest: sha256:58a6c186ce78ba04d58bfe2a927eff296ba733a430df09645d56cdc158f3ba08
+  - name: grafana/alloy
+    newName: grafana/alloy
+    newTag: v1.7.4
+    digest: sha256:fd2d274beeed926ffe62cf353df12a69d37af61e9a27eb4dc897a127755e4d95
+  - name: grafana/grafana
+    newName: grafana/grafana
+    newTag: 11.5.2
+    digest: sha256:8b37a2f028f164ce7b9889e1765b9d6ee23fec80f871d156fbf436d6198d32b7
