@@ -21,3 +21,6 @@ M4 qualificada; definir e validar destino externo, chave e retenção; concluir 
 
 ## Evidências 15/12/2026
 Ensaio exit 0 em 48,32 s (inclui preparo e container): 6 PASS — dump sintético, arquivo externo criptografado (759 bytes), hash após descriptografia, rejeição de truncamento, restore da tabela com distância vetorial 0, remoção do container. A execução inicial removeu o container sem -v; eventual volume anônimo não identificado não será removido por heurística. Script ajustado para remover volumes anônimos nas próximas execuções. Sem dados reais.
+
+## Ensaio Redis — 15/12/2026
+6 PASS, exit 0, 8,72 s de execução (inclui preparação). AOF sintético consistente após parada controlada, fonte reiniciada e Ready, arquivo GPG AES256 externo de 496 bytes, hash conferido e truncamento rejeitado, ambas as chaves restauradas, ACL cruzada negada e container/volumes descartáveis removidos. ACL local recriada com credenciais temporárias, sem exportar segredos de origem. PostgreSQL e Redis 1/1, PVCs Bound; nenhum container de restore remanescente. Chave e cópia no mesmo PC; não prova recuperação integral nem custódia independente. Nenhum dado real.
