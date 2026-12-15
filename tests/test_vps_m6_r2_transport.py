@@ -1,5 +1,8 @@
 import importlib.util
 import io
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -47,6 +50,45 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.encrypt(b"x", "A"*40, Path("."))
         self.assertEqual(run.call_count, 1)
+
+    @unittest.skipUnless(shutil.which("gpg"), "GPG unavailable")
+    def test_real_public_key_ciphertext(self):
+        with tempfile.TemporaryDirectory(prefix="m6-gpg-fixture-") as root:
+            recovery = Path(root) / "recovery"
+            public = Path(root) / "public"
+            recovery.mkdir(mode=0o700)
+            public.mkdir(mode=0o700)
+            base = ["gpg", "--homedir", str(recovery), "--batch", "--no-tty",
+                    "--pinentry-mode", "loopback", "--passphrase", ""]
+            def gpg(args, data=None):
+                return subprocess.run(base + args, input=data, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, timeout=30, check=True).stdout
+            try:
+                gpg(["--quick-generate-key", "M6 disposable synthetic fixture",
+                     "ed25519", "cert", "1d"])
+                rows = gpg(["--with-colons", "--list-keys"]).decode().splitlines()
+                fp = next(x.split(":")[9] for x in rows if x.startswith("fpr:"))
+                gpg(["--quick-add-key", fp, "cv25519", "encr", "1d"])
+                exported = gpg(["--export", fp])
+                subprocess.run(["gpg","--homedir",str(public),"--batch","--import"],
+                               input=exported, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               timeout=30, check=True)
+                payload = b"m6 disposable synthetic content"
+                encrypted = m.encrypt(payload, fp, public)
+                self.assertNotEqual(encrypted, payload)
+                self.assertNotIn(payload, encrypted)
+                c = Fake()
+                key, digest = m.transfer(c, "m6-synthetic", encrypted)
+                ciphertext = c.get_object(Key=key)["Body"].read()
+                self.assertEqual(m.sha(ciphertext), digest)
+                self.assertEqual(gpg(["--decrypt"], ciphertext), payload)
+                with self.assertRaises(ValueError):
+                    m.encrypt(payload, fp, recovery)
+            finally:
+                for home in (public, recovery):
+                    subprocess.run(["gpgconf","--homedir",str(home),"--kill","gpg-agent"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   timeout=10, check=False)
 
 if __name__ == "__main__":
     unittest.main()
