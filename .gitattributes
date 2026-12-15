@@ -9,3 +9,5 @@ Justfile text eol=lf
 *.ps1 text eol=crlf
 
 ansible/files/vps-m1/* text eol=lf
+
+ansible/files/vps-m3/* text eol=lf
