@@ -1,0 +1,3 @@
+resources:
+  - connector.yaml
+  - edge.yaml

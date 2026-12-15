@@ -1,0 +1,16 @@
+# VPS-M4 — Networking e Cloudflare Tunnel
+
+## Estado validado em 15/12/2026
+- Traefik v3.8.2 por digest, ClusterIP, IngressClass platform-internal, dashboard/API desabilitados. Observa somente namespace edge. RBAC de leitura local e leitura cluster de nodes/ingressclasses; não tem acesso ao secret do conector.
+- Namespaces edge e edge-connector com Pod Security restricted, quotas agregadas de 500m CPU e 1,5 GiB RAM (requests 250m/768Mi); junto à M3 total de limites 3 CPU/9 GiB. Políticas de ingresso default deny; conector autorizado apenas à porta 8080 do Traefik por seleção namespace/pod. Egress não restrito. Nenhum NodePort/LoadBalancer permitido nesses namespaces.
+- Cloudflare named tunnel personal-platform-vps criado via API, configuração remota exclusivamente http_status:404, sem DNS e sem rotas privadas Cloudflare. Conector 2026.12.0 por digest, secret Kubernetes em edge-connector, sem token de API do cluster. Token de gerenciamento permanece no .env local ignorado; não versionar nenhum token.
+- Conector ativo, API Cloudflare healthy e quatro conexões. Não confundir conexão de borda com publicação de aplicação.
+- SSH key-only com forwards restritos a loopback na estação e no VPS: rota HTTP sintética funcionou, host desconhecido retornou 404. API Kubernetes pelo forward HTTPS validada com CA própria e retorno 401 sem credenciais; Schannel exigiu revocation best effort para CA privada. Não exportar kubeconfig administrativo. Não equivale a VPN ou rede privada geral; SSH ainda é acessível publicamente.
+- Quick Tunnel sintético recebeu URL e registrou conexão, mas DNS retornou NXDOMAIN mesmo após repetição. Fixtures removidos; nenhum dado real foi exposto. HTTPS externo não qualificado.
+- API token ativo; listagem retornou zero zonas disponíveis. Domínio de desenvolvimento ngrok-free.dev não é zona gerenciável por esta conta. Nenhuma troca de DNS ou túnel do PC.
+
+## Aplicação e recuperação
+Aplicar somente kustomize k8s/bootstrap/vps-m4 para base de rede. O manifesto named-tunnel.yaml.example é separado e só pode ser aplicado após criação segura do secret platform-tunnel-token, fora do Git. Pod do conector com restartPolicy Always, sem alta disponibilidade nem recriação automática do Pod se excluído. Futuramente migrar para Deployment controlado. Para rollback, remover somente o conector e manter a configuração remota 404; não excluir o túnel nem alterar DNS existente automaticamente. Traefik pode ser escalado para zero sem afetar SSH/K3s; preservar namespaces, secrets e dados.
+
+## Critérios pendentes
+Cadastrar domínio próprio/ativo na conta Cloudflare, restringir token à zona quando possível, criar hostname dedicado de teste com rota explícita e fixture sintético, validar DNS, certificado TLS e resposta externa, remover fixture/rota de teste. Investigar observação anterior TCP 80/443 no PC (WARP conectado; causa não demonstrada), testar acesso administrativo externo IPv4/IPv6 e definir rede privada definitiva conforme requisito. Não publicar endpoints administrativos. Preparar rotas/RoleBindings de apps individualmente; Traefik observa somente edge hoje, ingress legado não está habilitado. Não aplicar overlay completo nem migrar apps. M4 permanece aberta.
