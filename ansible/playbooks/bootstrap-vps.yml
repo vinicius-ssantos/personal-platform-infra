@@ -1,5 +1,7 @@
 ---
 # Bootstrap VPS for personal platform.
+# Legacy bootstrap: do not run on the hardened Hostinger VPS until M2/M3.
+# See docs/vps-m1-hardening.md and verify-vps-m1.yml.
 #
 # First run: connect as root (Hetzner default) and create the operator user:
 #   ansible-playbook -i ansible/inventory/vps.ini bootstrap-vps.yml \
