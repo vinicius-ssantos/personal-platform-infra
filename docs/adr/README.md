@@ -22,3 +22,4 @@
 | [0018](0018-ci-runner-boundary.md) | CI runner infrastructure lives in ci-self-hosted-runner | Accepted |
 | [0019](0019-ai-subagent-workflow-for-development-automation.md) | AI subagent workflow for development automation | Accepted (Phase 1); Phases 2–4 proposed |
 | [0020](0020-repo-sandbox-runner.md) | Repo Sandbox Runner architecture | Proposed |
+| [0021](0021-vps-m5-storage-local.md) | Storage local sintético VPS-M5 | Accepted (M5 only) |
