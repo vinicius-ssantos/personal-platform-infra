@@ -1,5 +1,6 @@
 resources:
   - ../../base
+  - ../../bootstrap/vps-m3
   - loki-pvc.yaml
   - ingress-vps.yaml
   # platform-secrets are NOT included here: kustomize cannot decrypt SOPS.
