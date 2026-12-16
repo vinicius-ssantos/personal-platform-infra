@@ -6,12 +6,13 @@ resources:
   - ../../base/apps/github-unified-mcp
   - ../../base/apps/repo-research-sidecar
   - isolation.yaml
-# Historical pins from VPS overlay, NOT qualified deployment candidates.
+# Registry digests matched to local running images on 16 Dec 2026.
+# Still NOT qualified deployment candidates.
 images:
   - name: ghcr.io/vinicius-ssantos/github-unified-mcp
-    digest: sha256:3e9b2c22a7cd531abda4c2e838f72f482ea28fcd37db62b9716e47e5461e9d8d
+    digest: sha256:9985e9ad2bc5a7a4252d5e405dcd612fc33e00df6bfb5440f8996bd9fc152d5b
   - name: ghcr.io/vinicius-ssantos/repo-research-mcp
-    digest: sha256:7e8b805c269e8cea82fae165d4398e4da3cf3c73d1e2ca5cbf6b7b173713ccda
+    digest: sha256:cc33e7d5a909555a21c3647c1c1e7f8d76cee70160104bd1bc95e321f4904110
 patches:
   - target:
       kind: Deployment
