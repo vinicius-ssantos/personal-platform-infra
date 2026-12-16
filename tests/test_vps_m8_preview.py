@@ -91,6 +91,39 @@ class PreviewTests(unittest.TestCase):
         next(e for e in c["env"] if e["name"] == "FASTMCP_ALLOWED_HOSTS")["value"] = "*"
         self.reject()
 
+    def test_other_pinned_digest(self):
+        c = self.get("Deployment", "github-unified-mcp")["spec"]["template"]["spec"]["containers"][0]
+        c["image"] = "ghcr.io/vinicius-ssantos/github-unified-mcp@sha256:" + "a" * 64
+        self.reject()
+
+    def test_writable_rootfs(self):
+        c = self.get("Deployment")["spec"]["template"]["spec"]["containers"][0]
+        c["securityContext"]["readOnlyRootFilesystem"] = False
+        self.reject()
+
+    def test_host_volume(self):
+        self.get("Deployment")["spec"]["template"]["spec"]["volumes"] = [
+            {"name": "runtime-tmp", "hostPath": {"path": "/tmp"}}
+        ]
+        self.reject()
+
+    def test_unbounded_tmp(self):
+        self.get("Deployment")["spec"]["template"]["spec"]["volumes"][0]["emptyDir"].pop("sizeLimit")
+        self.reject()
+
+    def test_resource_increase(self):
+        c = self.get("Deployment")["spec"]["template"]["spec"]["containers"][0]
+        c["resources"]["limits"]["cpu"] = "1"
+        self.reject()
+
+    def test_interactive_tty(self):
+        self.get("Deployment")["spec"]["template"]["spec"]["containers"][0]["tty"] = True
+        self.reject()
+
+    def test_github_host_wildcard(self):
+        self.get("ConfigMap")["data"]["FASTMCP_ALLOWED_HOSTS"] = "*"
+        self.reject()
+
     def test_host_network(self):
         self.get("Deployment")["spec"]["template"]["spec"]["hostNetwork"] = True
         self.reject()

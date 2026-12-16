@@ -7,13 +7,13 @@ resources:
   - ../../base/apps/repo-research-sidecar
   - isolation.yaml
 # Published manifests scanned on 16 Dec 2026. BLOCKED: HIGH findings.
-# Repo Research also requires the HTTP auth fix in upstream PR #15.
+# Auth fix and Debian runtime patches included; residual risks still block promotion.
 # No runtime promotion or activation is permitted from this preview.
 images:
   - name: ghcr.io/vinicius-ssantos/github-unified-mcp
-    digest: sha256:36c6fe7927d58cf1fc8ff8015eb8d52f1ad280144152183162dfce3a52b9e867
+    digest: sha256:aeb9598257e8ccc4e0aab951134f80809e9dcce5ac464f7c962c4ae564bb6d73
   - name: ghcr.io/vinicius-ssantos/repo-research-mcp
-    digest: sha256:fa3c66dc0c22b27a4004b2eea4ebd4b23e6e56da3853ac3967700f8497bf8954
+    digest: sha256:6ed17477f99976670bc7981e06bed13bbf8b887958dc004b70c399ddba893f4f
 patches:
   - target:
       kind: Deployment
@@ -35,12 +35,37 @@ patches:
           runAsNonRoot: true
           runAsUser: 100
           runAsGroup: 101
+          fsGroup: 101
       - op: add
         path: /spec/template/spec/containers/0/securityContext
         value:
           allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
           capabilities:
             drop: [ALL]
+      - op: add
+        path: /spec/template/spec/volumes
+        value:
+          - name: runtime-tmp
+            emptyDir:
+              medium: Memory
+              sizeLimit: 64Mi
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts
+        value:
+          - name: runtime-tmp
+            mountPath: /tmp
+      - op: add
+        path: /spec/template/spec/containers/0/tty
+        value: false
+      - op: add
+        path: /spec/template/spec/containers/0/stdin
+        value: false
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PYTHONDONTWRITEBYTECODE
+          value: "1"
   - target:
       kind: ConfigMap
       name: github-unified-mcp-config
@@ -57,10 +82,16 @@ patches:
       - op: add
         path: /data/GITHUB_ALLOWED_REPOS
         value: ""
+      - op: add
+        path: /data/FASTMCP_ALLOWED_HOSTS
+        value: github-unified-mcp.m8-wave1-preview.svc.cluster.local:8765
   - target:
       kind: Deployment
       name: github-unified-mcp
     patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: 400m
       - op: replace
         path: /spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name
         value: m8-github-preview-unprovisioned
@@ -71,6 +102,9 @@ patches:
       kind: Deployment
       name: repo-research-sidecar
     patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: 300m
       - op: replace
         path: /spec/template/spec/containers/0/command
         value: [repo-research-mcp]
