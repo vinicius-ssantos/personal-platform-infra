@@ -164,6 +164,9 @@ jobs:
       - name: Validate isolated M6 monitoring pilot
         run: kubectl kustomize k8s/bootstrap/vps-m6-monitoring | python3 scripts/verify-vps-m6-monitoring.py
 
+      - name: Verify M8 reversible quota candidate fixture
+        run: python3 -m unittest discover -s tests -p 'test_vps_m8_quota_plan.py' -v
+
       - name: Verify M8 private artifact trust fixture
         run: python3 -m unittest discover -s tests -p 'test_vps_m8_artifact_trust.py' -v
 
@@ -319,6 +322,9 @@ jobs:
 
           kubectl kustomize k8s/addons/keda-http/pilot > /dev/null
           echo "OK k8s/addons/keda-http/pilot"
+
+      - name: Verify M8 reversible quota candidate fixture
+        run: python3 -m unittest discover -s tests -p 'test_vps_m8_quota_plan.py' -v
 
       - name: Verify M8 private artifact trust fixture
         run: python3 -m unittest discover -s tests -p 'test_vps_m8_artifact_trust.py' -v
