@@ -19,11 +19,14 @@ class Fake:
     def list_objects_v2(self, **kw):
         return {"IsTruncated": False, "Contents": [{"Size": len(x["Body"])} for x in self.objects.values()]}
     def put_object(self, **kw):
+        assert kw["IfNoneMatch"] == "*"
+        if kw["Key"] in self.objects:
+            raise RuntimeError("precondition failed")
         self.objects[kw["Key"]] = kw
     def get_object(self, **kw):
         x = self.objects[kw["Key"]]
         return {"Body": io.BytesIO(x["Body"] + (b"x" if self.corrupt else b"")),
-                "Metadata": x["Metadata"]}
+                "Metadata": x["Metadata"], "ContentLength": len(x["Body"])}
 
 class Tests(unittest.TestCase):
     def test_round_trip(self):
@@ -32,6 +35,61 @@ class Tests(unittest.TestCase):
         self.assertTrue(key.startswith(m.PREFIX))
         self.assertEqual(digest, m.sha(b"ciphertext-fixture"))
         self.assertEqual(c.objects[key]["Metadata"]["scope"], "synthetic")
+    def test_conditional_replay_and_conflict(self):
+        c = Fake()
+        key = m.PREFIX + "fixed.gpg"
+        data = b"same"
+        first = m.put_verified(c, "m6-synthetic", key, data, m.sha(data), "synthetic", 64)
+        self.assertFalse(first["reconciled_put"])
+        again = m.put_verified(c, "m6-synthetic", key, data, m.sha(data), "synthetic", 64)
+        self.assertTrue(again["reconciled_put"])
+        with self.assertRaisesRegex(RuntimeError, "reconcile object"):
+            m.put_verified(c, "m6-synthetic", key, b"other", m.sha(b"other"), "synthetic", 64)
+        self.assertEqual(c.objects[key]["Body"], data)
+
+    def test_uncertain_put_reconciled_without_retry(self):
+        class Uncertain(Fake):
+            calls = 0
+            def put_object(self, **kw):
+                self.calls += 1
+                super().put_object(**kw)
+                raise TimeoutError("simulated response loss")
+        c = Uncertain()
+        data = b"fixture"
+        result = m.put_verified(c, "m6-synthetic", m.PREFIX+"lost.gpg",
+                                data, m.sha(data), "synthetic", 64)
+        self.assertTrue(result["reconciled_put"])
+        self.assertEqual(c.calls, 1)
+
+    def test_uncertain_put_missing_object_fails(self):
+        class Missing(Fake):
+            calls = 0
+            def put_object(self, **kw):
+                self.calls += 1
+                raise TimeoutError("simulated no write")
+        c = Missing()
+        with self.assertRaisesRegex(RuntimeError, "reconcile object"):
+            m.put_verified(c, "m6-synthetic", m.PREFIX+"missing.gpg",
+                           b"x", m.sha(b"x"), "synthetic", 64)
+        self.assertEqual(c.calls, 1)
+
+    def test_metadata_scope_conflict(self):
+        c = Fake()
+        key = m.PREFIX+"scope.gpg"
+        data = b"same"
+        m.put_verified(c, "m6-synthetic", key, data, m.sha(data), "synthetic", 64)
+        with self.assertRaisesRegex(RuntimeError, "verification failed"):
+            m.put_verified(c, "m6-synthetic", key, data, m.sha(data), "other", 64)
+        self.assertEqual(c.objects[key]["Metadata"]["scope"], "synthetic")
+
+    def test_refuse_unsafe_key_and_wrong_hash(self):
+        c = Fake()
+        for key, digest in [(m.PREFIX+"../escape.gpg",m.sha(b"x")),
+                            (m.PREFIX+"safe.gpg","0"*64)]:
+            with self.assertRaises(ValueError):
+                m.put_verified(c, "m6-synthetic", key, b"x", digest, "synthetic", 64)
+        self.assertFalse(c.objects)
+
     def test_unique_keys(self):
         c = Fake()
         self.assertNotEqual(m.transfer(c,"m6-synthetic",b"x")[0], m.transfer(c,"m6-synthetic",b"x")[0])
