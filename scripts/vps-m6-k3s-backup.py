@@ -228,35 +228,8 @@ def store_local(state_dir, ciphertext):
 def upload(client, ciphertext, name):
     if not re.fullmatch(r"k3s-\d{8}T\d{6}Z-[0-9a-f]{32}\.tar\.gpg", name):
         raise ValueError("invalid recovery object name")
-    if not 0 < len(ciphertext) <= MAX_CIPHERTEXT:
-        raise ValueError("ciphertext size refused")
-    key = PREFIX + name
-    sha = digest(ciphertext)
-    transport.require_upload_budget(client, BUCKET, len(ciphertext))
-    client.put_object(Bucket=BUCKET, Key=key, Body=ciphertext,
-                      IfNoneMatch="*", ContentType="application/octet-stream",
-                      Metadata={"sha256": sha, "scope": "k3s-sqlite"})
-    response = client.get_object(Bucket=BUCKET, Key=key)
-    stream = response["Body"]
-    try:
-        if response.get("ContentLength") != len(ciphertext):
-            raise RuntimeError("R2 length mismatch")
-        h = hashlib.sha256()
-        received = 0
-        while True:
-            chunk = stream.read(1024 * 1024)
-            if not chunk:
-                break
-            received += len(chunk)
-            if received > len(ciphertext):
-                raise RuntimeError("R2 response size exceeded")
-            h.update(chunk)
-        if received != len(ciphertext) or h.hexdigest() != sha or response.get("Metadata", {}).get("sha256") != sha:
-            raise RuntimeError("R2 ciphertext verification failed")
-    finally:
-        stream.close()
-    return {"object": key, "sha256": sha, "bytes": received}
-
+    return transport.put_verified(client, BUCKET, PREFIX + name, ciphertext,
+                                  digest(ciphertext), "k3s-sqlite", MAX_CIPHERTEXT)
 
 def r2_client():
     account = os.environ.get("R2_ACCOUNT_ID", "")
