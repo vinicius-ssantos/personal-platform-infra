@@ -65,3 +65,22 @@ Esses digests substituem os pins históricos exclusivamente na prévia seletiva,
 O overlay contém apenas 7 recursos: dois Deployments parados, dois Services internos, ConfigMap read-only, SA sem token e NetworkPolicy deny-all. Namespace não criado; nenhum Secret ou ingress; refs de secrets intencionalmente não provisionados. Não executar kubectl apply nesta prévia. O UID de execução, comando/allowlist de hosts do sidecar em namespace diferente, formato da allowlist GitHub, egress mínimo, identidades e quota necessitam qualificação futura. O validador é controle de regressão estrutural, não fronteira de autorização ou prova de isolamento runtime.
 
 Teste em clone temporário do commit 9ec61b683eea1a638663046650df0a36c4bbecbb, no Windows, com `py -3 -m unittest discover -s tests -p test_vps_m8_preview.py -v`: 12/12 PASS, incluindo render Kustomize e negações de replica, ingress, egress, NodePort, tag móvel, namespace, secret compartilhado, escrita, host network, recurso extra/duplicado e ausente. Tentativas anteriores com python.exe e WSL falharam por caminho de Python e kubectl ausente, respectivamente; somente o resultado via py -3 comprova a execução. CI foi configurado, resultado do novo head ainda não verificado. Nenhum deploy, mudança de DNS, segredo real, pull de camadas ou alteração de workload.
+
+## Evidência incremental — contratos e segurança (16/12/2026)
+
+Commit 1bd97d927e497a890f3d151238e0b4ec21733a96: execução local `py -3 -m unittest discover -s tests -p test_vps_m8_contract_probe.py -v`, 15/15 PASS (fixture HTTP em loopback). O probe rejeita redirects, proxies, origens externas, issuer divergente, PKCE sem S256, catálogo incompleto/duplicado/extra, JSON-RPC inválido e auth ausente/inválida não negada. Compara fingerprint SHA256 de catálogo; não executa tools/call nem emite tokens. Teste sintético não comprova autorização, troca de código PKCE, refresh, revogação ou compatibilidade real. CI integrado.
+
+Consulta sem credencial real ao Gateway blue local porta 8041: discovery HTTP 200, S256 presente, método público none não anunciado, validação estrutural bloqueada; tools/list sem bearer e com bearer sintético inválido retornaram ambos 401. Não foi conferido issuer contra origem independente. Repo Research list_files autorizado em personal-platform-infra retornou resultado; GitHub search_issues no mesmo repo retornou POLICY_BLOCKED (allowlist distinta, não modificar para contornar). Fluxo OAuth real/E2E pendente, reconciliar com issues Gateway #439–#442 e política vigente. Não declarar incompatibilidade geral de OAuth apenas por essa prova.
+
+### Triagem preliminar de vulnerabilidades
+Trivy 0.77.0 pinado conforme M6, sem socket Docker. Download da DB atual foi interrompido por baixa vazão; cópia somente leitura da DB local de CI, UpdatedAt 11/12/2026 01:20 UTC, NextUpdate 12/12/2026 01:20 UTC, usada em cache dedicado com network none e processamento de uma imagem por vez. DB expirada: resultados abaixo são triagem, não qualificação.
+
+| Imagem | HIGH | CRITICAL | Com correção indicada | SHA256 relatório |
+|---|---:|---:|---:|---|
+| Gateway v0.46.3 | 63 | 0 | 16 | cc2f6c13f6cb8108c96deea604a605a17316714e5ebc6b700b7377224f8db7b1 |
+| GitHub MCP main | 78 | 4 | 35 | 377b9fafec051ea517ca71e28a84466d9fd4a0173e686e2c1bdf35e0472f4735 |
+| Repo Research main | não medido | não medido | não medido | export inconsistente |
+
+GitHub: críticos reportados em PyJWT, certifi, anyio e uv; confirmar DB atual e aplicabilidade. Contagens de ocorrências, não CVEs únicas. Scanner alertou sobre SBOM de terceiros. Hashes calculados via Python após Get-FileHash indisponível. Export Repo Research por digest falhou por blob ausente e retry por tag/--platform linux/amd64 falhou apesar de inspeção local amd64. Não substituir o container ativo nem declarar a imagem íntegra. Labels: GitHub revisão 7f3bbb4b843f8f491fe6e6ee8348c5beb6cc57e6; Gateway sem revisão; Repo Research sem labels. Não há validação de assinatura.
+
+Pendências delegadas: [Gateway #463](https://github.com/vinicius-ssantos/central-mcp-gateway/issues/463), [GitHub #489](https://github.com/vinicius-ssantos/github-unified-mcp/issues/489), [Repo Research #13](https://github.com/vinicius-ssantos/repo-research-mcp/issues/13). Bloquear promoção das três imagens até qualificação. PR #357: head anterior e617092 com checks reportados como PASS no gh CLI, merge pela API recusado novamente por regra que espera Validate infra scaffold; sem bypass. M6 e M7 continuam abertas. Nenhuma mutação de produção.
