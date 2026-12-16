@@ -1,0 +1,11 @@
+# M6 — Plano de promoção e rollback
+
+**Não executar o plano antes de concluir os scans e as verificações de compatibilidade.** Os arquivos quota-plan.yaml e quota-rollback.yaml não fazem parte do Kustomize.
+
+1. Validar SSH privado, saúde e disponibilidade >=3GiB no host; confirmar nenhuma migração concorrente. Executar preflight read-only: `sudo k3s kubectl get resourcequota -A -o json | python3 scripts/verify-vps-m6-quota.py` (repositório disponível em ambiente administrativo). Divergência bloqueia. Revisar novamente antes de aplicar; não assumir transação multiobjeto.
+2. Executar server dry-run da quota e overlay. Reduzir quotas vazias mcp/bff/vos primeiro, ampliar monitoring por último. Verificar cada alteração. Guardar baseline e resourceVersions; não sobrescrever alterações concorrentes. Se falhar, reconciliar alterações aplicadas somente após confirmar ausência de novos workloads.
+3. Preparar diretórios PV via script restrito; provisionar Secret Grafana sem logs/argumentos/Git. Aplicar overlay com imagens qualificadas; namespace restricted. Validar bound PVCs e readiness, limites 900m/1408Mi, RAM host, disk, coleta de logs/métricas e RBAC negativo. Não expor Ingress/NodePort/LoadBalancer. Acessar Grafana por SSH privado + kubectl port-forward loopback.
+4. Validar alerta com fixture sintética, transição firing/resolved e entrega real em canal autorizado; monitorar erro de datasource, falha/ausência de backup. Validar persistência após restart controlado e retenção efetiva; PV local é nominal e não limita bytes no disco. Criar limites/alertas de pressão antes de dados reais.
+5. Rollback: remover exclusivamente deployments do piloto e fixtures; não apagar PVCs/PVs nem diretórios. Restaurar primeiro quota monitoring antiga após pods/PVCs reconciliados e depois as três quotas vazias. Não usar kubectl delete -k pois contém namespace compartilhada. Reconciliar política Loki/Grafana com baseline se necessário, manter default deny. Não reduzir quota abaixo de uso nem eliminar dados para forçar rollback. Verificar M4/M5 e readiness.
+
+R2: painel mostra ativação com base US$0 e cobrança de excedentes mediante aceite do titular. Não aceitar termos financeiros automaticamente. Qualificar bucket, credencial restrita, chave de recuperação separada, retenção, upload/download cifrado, integridade e restauração.

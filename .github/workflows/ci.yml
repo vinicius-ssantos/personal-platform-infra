@@ -135,6 +135,9 @@ jobs:
       - name: Verify M6 encrypted backup transport contracts
         run: python3 -m unittest discover -s tests -p test_vps_m6_r2_transport.py -v
 
+      - name: Verify M6 quota preflight contracts
+        run: python3 -m unittest discover -s tests -p test_vps_m6_quota.py -v
+
       - name: Validate isolated M6 monitoring pilot
         run: kubectl kustomize k8s/bootstrap/vps-m6-monitoring | python3 scripts/verify-vps-m6-monitoring.py
 

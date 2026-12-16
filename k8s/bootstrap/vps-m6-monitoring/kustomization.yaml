@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../../base/monitoring
   - prometheus-ingress.yaml
+  - monitoring-ingress-restricted.yaml
   - storage.yaml
   - extra-alloy-rbac.yaml
 patches:
