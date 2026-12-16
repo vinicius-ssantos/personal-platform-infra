@@ -1,0 +1,45 @@
+{
+  "hosts": {
+    "admin-pc": "100.107.148.13",
+    "platform-vps": "100.70.103.115"
+  },
+  "grants": [
+    {
+      "src": [
+        "admin-pc"
+      ],
+      "dst": [
+        "platform-vps"
+      ],
+      "ip": [
+        "tcp:22"
+      ]
+    }
+  ],
+  "ssh": [],
+  "tests": [
+    {
+      "src": "admin-pc",
+      "proto": "tcp",
+      "accept": [
+        "platform-vps:22"
+      ],
+      "deny": [
+        "platform-vps:80",
+        "platform-vps:443",
+        "platform-vps:6443",
+        "platform-vps:10250",
+        "platform-vps:5432",
+        "platform-vps:6379"
+      ]
+    },
+    {
+      "src": "platform-vps",
+      "proto": "tcp",
+      "deny": [
+        "admin-pc:22",
+        "admin-pc:443"
+      ]
+    }
+  ]
+}
