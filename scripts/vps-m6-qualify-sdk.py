@@ -34,6 +34,7 @@ def main():
     if sys.platform != "linux" or sys.version_info[:2] != (3, 12):
         raise SystemExit("Use a disposable Linux Python 3.12 environment")
     os.umask(0o077)
+    committed_lock = Path(__file__).with_name("requirements-vps-m6-r2.lock").read_text(encoding="utf-8")
     pins = []
     for name, version in PACKAGES.items():
         data = json_request(f"https://pypi.org/pypi/{name}/{version}/json")
@@ -72,7 +73,9 @@ def main():
             lines.append(f"{name}=={version} --hash=sha256:{expected}")
         lock = root / "requirements.lock"
         lock.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print("CANDIDATE_LOCK_BEGIN\n" + lock.read_text() + "CANDIDATE_LOCK_END", flush=True)
+        if lock.read_text() != committed_lock:
+            raise SystemExit("Wheel hashes differ from reviewed lockfile")
+        print("PASS_COMMITTED_LOCK_MATCH", flush=True)
         venv.EnvBuilder(with_pip=True).create(root / "venv")
         py = str(root / "venv/bin/python")
         env = {"PATH": "/usr/bin:/bin", "HOME": str(root), "AWS_EC2_METADATA_DISABLED": "true",
