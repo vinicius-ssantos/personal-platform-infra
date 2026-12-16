@@ -51,7 +51,7 @@ def verify(docs):
             require(data.get("GITHUB_READ_ONLY") == "true"
                     and data.get("GITHUB_ENABLE_DANGEROUS_TOOLS") == "false"
                     and data.get("GITHUB_REQUIRE_ALLOWED_REPOS") == "true"
-                    and data.get("GITHUB_ALLOWED_REPOS") == "[]",
+                    and data.get("GITHUB_ALLOWED_REPOS") == "",
                     "unsafe GitHub defaults")
         elif kind == "Deployment":
             require(spec.get("replicas") == 0, "preview must remain stopped")
@@ -64,6 +64,8 @@ def verify(docs):
                              "initContainers", "ephemeralContainers", "imagePullSecrets")),
                     "unexpected host or storage access")
             require(pod.get("securityContext", {}).get("runAsNonRoot") is True
+                    and pod["securityContext"].get("runAsUser") == 100
+                    and pod["securityContext"].get("runAsGroup") == 101
                     and pod["securityContext"].get("seccompProfile", {}).get("type") == "RuntimeDefault",
                     "pod hardening missing")
             require(len(pod["containers"]) == 1, "unexpected container")
@@ -71,6 +73,13 @@ def verify(docs):
             image_name = "github-unified-mcp" if name == "github-unified-mcp" else "repo-research-mcp"
             require(re.fullmatch(r"ghcr\.io/vinicius-ssantos/" + image_name + r"@sha256:[0-9a-f]{64}", c["image"]),
                     "image is not pinned")
+            if name == "repo-research-sidecar":
+                require(c.get("command") == ["repo-research-mcp"] and not c.get("args"),
+                        "sidecar must use its authenticated entrypoint")
+                hosts = [e.get("value") for e in c.get("env", [])
+                         if e.get("name") == "FASTMCP_ALLOWED_HOSTS"]
+                require(hosts == ["repo-research-sidecar.m8-wave1-preview.svc.cluster.local:8081"],
+                        "unexpected sidecar host allowlist")
             sec = c.get("securityContext", {})
             require(sec.get("allowPrivilegeEscalation") is False
                     and not sec.get("privileged")

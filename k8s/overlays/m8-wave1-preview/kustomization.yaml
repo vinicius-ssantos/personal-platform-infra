@@ -6,13 +6,14 @@ resources:
   - ../../base/apps/github-unified-mcp
   - ../../base/apps/repo-research-sidecar
   - isolation.yaml
-# Registry digests matched to local running images on 16 Dec 2026.
-# Still NOT qualified deployment candidates.
+# Published manifests scanned on 16 Dec 2026. BLOCKED: HIGH findings.
+# Repo Research also requires the HTTP auth fix in upstream PR #15.
+# No runtime promotion or activation is permitted from this preview.
 images:
   - name: ghcr.io/vinicius-ssantos/github-unified-mcp
-    digest: sha256:9985e9ad2bc5a7a4252d5e405dcd612fc33e00df6bfb5440f8996bd9fc152d5b
+    digest: sha256:36c6fe7927d58cf1fc8ff8015eb8d52f1ad280144152183162dfce3a52b9e867
   - name: ghcr.io/vinicius-ssantos/repo-research-mcp
-    digest: sha256:cc33e7d5a909555a21c3647c1c1e7f8d76cee70160104bd1bc95e321f4904110
+    digest: sha256:fa3c66dc0c22b27a4004b2eea4ebd4b23e6e56da3853ac3967700f8497bf8954
 patches:
   - target:
       kind: Deployment
@@ -32,6 +33,8 @@ patches:
           seccompProfile:
             type: RuntimeDefault
           runAsNonRoot: true
+          runAsUser: 100
+          runAsGroup: 101
       - op: add
         path: /spec/template/spec/containers/0/securityContext
         value:
@@ -53,7 +56,7 @@ patches:
         value: "true"
       - op: add
         path: /data/GITHUB_ALLOWED_REPOS
-        value: "[]"
+        value: ""
   - target:
       kind: Deployment
       name: github-unified-mcp
@@ -68,6 +71,14 @@ patches:
       kind: Deployment
       name: repo-research-sidecar
     patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/command
+        value: [repo-research-mcp]
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: FASTMCP_ALLOWED_HOSTS
+          value: repo-research-sidecar.m8-wave1-preview.svc.cluster.local:8081
       - op: replace
         path: /spec/template/spec/containers/0/env/3/valueFrom/secretKeyRef/name
         value: m8-research-preview-unprovisioned
