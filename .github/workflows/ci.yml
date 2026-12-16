@@ -145,6 +145,11 @@ jobs:
       - name: Verify M6 encrypted backup transport contracts
         run: python3 -m unittest discover -s tests -p test_vps_m6_r2_transport.py -v
 
+      - name: Qualify M6 R2 SDK candidate wheels
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 5
+        run: python3.12 scripts/vps-m6-qualify-sdk.py
+
       - name: Verify M6 K3s encrypted capture contracts
         run: python3 -m unittest discover -s tests -p test_vps_m6_k3s_backup.py -v
 
