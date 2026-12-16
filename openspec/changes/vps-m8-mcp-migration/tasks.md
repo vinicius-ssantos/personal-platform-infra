@@ -3,8 +3,10 @@
 - [x] Identificar dependências do Gateway ativo e contratos declarados de infraestrutura.
 - [x] Identificar conflito entre overlay legado e baseline de segurança/entrega M4/M7.
 - [x] Definir sequência provisória de ondas, critérios de aceite e rollback.
-- [ ] Reconciliar revisões, versões, digests OCI, arquitetura e scans de todos os serviços por onda.
-- [ ] Construir overlay seletivo Kustomize sem ingressos públicos adicionais; validar local/VPS e políticas negativas.
+- [x] Reconciliar digests do Gateway, GitHub e Repo Research em execução com GHCR e arquitetura local.
+- [ ] Reconciliar revisões OCI, proveniência, scans, CI upstream e demais ondas.
+- [x] Construir prévia inerte seletiva e executar 12 controles offline positivos/negativos.
+- [ ] Qualificar overlay executável seletivo, egress, UID, quota, identidades e políticas negativas de runtime.
 - [ ] Implementar harness de contratos MCP/OAuth com fixtures, sem tokens reais nos artefatos.
 - [ ] Confirmar estratégia de continuidade de sessões, emissor, chaves e clientes OAuth; validar compatibilidade de estado em ambiente isolado.
 - [ ] Qualificar M6/M7, orçamento e canal de acesso de recuperação antes de promover workloads.
