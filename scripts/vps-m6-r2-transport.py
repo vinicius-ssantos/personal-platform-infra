@@ -37,11 +37,49 @@ def encrypt(data, recipient, home):
         raise RuntimeError("encryption produced no data")
     return p.stdout
 
+# Decimal GB, leaving headroom below R2's advertised 10 GB-month.
+BUCKET_BUDGET_BYTES = 8_000_000_000
+MAX_LIST_PAGES = 10
+
+def require_upload_budget(client, bucket, size):
+    """Bound writes by current whole-bucket object sizes. Fail closed on errors.
+
+    Requires one serialized writer. Does not measure account-wide GB-month,
+    unfinished multipart uploads, or concurrent writes by other credentials.
+    Never delete existing recovery points to make room.
+    """
+    used = 0
+    token = None
+    seen = set()
+    for _ in range(MAX_LIST_PAGES):
+        params = {"Bucket": bucket, "MaxKeys": 1000}
+        if token is not None:
+            params["ContinuationToken"] = token
+        page = client.list_objects_v2(**params)
+        truncated = page.get("IsTruncated")
+        if not isinstance(truncated, bool):
+            raise RuntimeError("invalid R2 inventory response")
+        for obj in page.get("Contents", []):
+            value = obj.get("Size")
+            if type(value) is not int or value < 0:
+                raise RuntimeError("invalid R2 object size")
+            used += value
+            if used + size > BUCKET_BUDGET_BYTES:
+                raise RuntimeError("R2 operational storage budget exceeded; upload refused")
+        if not truncated:
+            return used
+        token = page.get("NextContinuationToken")
+        if not isinstance(token, str) or not token or token in seen:
+            raise RuntimeError("invalid R2 inventory pagination")
+        seen.add(token)
+    raise RuntimeError("R2 inventory page limit reached; upload refused")
+
 def transfer(client, bucket, ciphertext):
     if not BUCKET.fullmatch(bucket):
         raise ValueError("invalid dedicated bucket")
     if not ciphertext or len(ciphertext) > MAX_BYTES + 65536:
         raise ValueError("invalid ciphertext size")
+    require_upload_budget(client, bucket, len(ciphertext))
     key = PREFIX + uuid.uuid4().hex + ".gpg"
     digest = sha(ciphertext)
     # Unique immutable-by-convention object; no delete or prune permission needed.

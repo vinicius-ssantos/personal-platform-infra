@@ -15,6 +15,8 @@ class Fake:
     def __init__(self, corrupt=False):
         self.objects = {}
         self.corrupt = corrupt
+    def list_objects_v2(self, **kw):
+        return {"IsTruncated": False, "Contents": [{"Size": len(x["Body"])} for x in self.objects.values()]}
     def put_object(self, **kw):
         self.objects[kw["Key"]] = kw
     def get_object(self, **kw):
@@ -41,6 +43,56 @@ class Tests(unittest.TestCase):
     def test_empty(self):
         with self.assertRaises(ValueError):
             m.transfer(Fake(), "m6-synthetic", b"")
+    def test_budget_exceeded(self):
+        c = Fake()
+        c.list_objects_v2 = lambda **kw: {"IsTruncated": False, "Contents": [{"Size": m.BUCKET_BUDGET_BYTES}]}
+        with self.assertRaisesRegex(RuntimeError, "budget exceeded"):
+            m.transfer(c, "m6-synthetic", b"x")
+        self.assertFalse(c.objects)
+
+    def test_budget_paginated(self):
+        c = Fake()
+        def page(**kw):
+            if "ContinuationToken" not in kw:
+                return {"IsTruncated": True, "NextContinuationToken": "p2", "Contents": [{"Size": m.BUCKET_BUDGET_BYTES-1}]}
+            self.assertEqual(kw["ContinuationToken"], "p2")
+            return {"IsTruncated": False, "Contents": [{"Size": 1}]}
+        c.list_objects_v2 = page
+        with self.assertRaisesRegex(RuntimeError, "budget exceeded"):
+            m.transfer(c, "m6-synthetic", b"x")
+        self.assertFalse(c.objects)
+
+    def test_inventory_error_fails_closed(self):
+        c = Fake()
+        def fail(**kw):
+            raise RuntimeError("listing denied")
+        c.list_objects_v2 = fail
+        with self.assertRaisesRegex(RuntimeError, "listing denied"):
+            m.transfer(c, "m6-synthetic", b"x")
+        self.assertFalse(c.objects)
+
+    def test_invalid_pagination_fails_closed(self):
+        c = Fake()
+        c.list_objects_v2 = lambda **kw: {"IsTruncated": True, "NextContinuationToken": "same"}
+        with self.assertRaisesRegex(RuntimeError, "pagination"):
+            m.transfer(c, "m6-synthetic", b"x")
+        self.assertFalse(c.objects)
+
+    def test_invalid_size_fails_closed(self):
+        c = Fake()
+        c.list_objects_v2 = lambda **kw: {"IsTruncated": False, "Contents": [{"Size": -1}]}
+        with self.assertRaisesRegex(RuntimeError, "invalid R2 object size"):
+            m.transfer(c, "m6-synthetic", b"x")
+        self.assertFalse(c.objects)
+
+    def test_page_limit_fails_closed(self):
+        c = Fake()
+        pages = iter(str(i) for i in range(m.MAX_LIST_PAGES))
+        c.list_objects_v2 = lambda **kw: {"IsTruncated": True, "NextContinuationToken": next(pages)}
+        with self.assertRaisesRegex(RuntimeError, "page limit"):
+            m.transfer(c, "m6-synthetic", b"x")
+        self.assertFalse(c.objects)
+
     def test_invalid_fingerprint(self):
         with self.assertRaises(ValueError):
             m.encrypt(b"x", "short", Path("."))
