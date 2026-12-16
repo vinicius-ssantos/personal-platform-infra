@@ -1,81 +1,34 @@
 name: Deploy to VPS
 
+# Validation only until M6 and the M7 live acceptance criteria are qualified.
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - "k8s/**"
+      - "scripts/vps-m7-release-plan.py"
+      - ".github/workflows/deploy-vps.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: vps-release-validation
+  cancel-in-progress: false
+
 jobs:
-  deploy:
-    name: Apply k8s overlay to VPS
+  validate:
+    name: Validate VPS release inventory (no deploy)
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-
-      - name: Install kubectl
-        uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4.0.1
-
-      - name: Check VPS kubeconfig secret
-        id: kubeconfig
-        env:
-          VPS_KUBECONFIG: ${{ secrets.VPS_KUBECONFIG }}
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede
+      - name: Inventory immutable and unqualified image references
         run: |
-          if [ -z "$VPS_KUBECONFIG" ]; then
-            echo "::notice::VPS_KUBECONFIG is not configured; skipping VPS deploy."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Configure kubeconfig
-        if: steps.kubeconfig.outputs.configured == 'true'
-        env:
-          VPS_KUBECONFIG: ${{ secrets.VPS_KUBECONFIG }}
-        run: |
-          mkdir -p ~/.kube
-          echo "$VPS_KUBECONFIG" | base64 -d > ~/.kube/config
-          chmod 600 ~/.kube/config
-
-      - name: Verify cluster connectivity
-        if: steps.kubeconfig.outputs.configured == 'true'
-        run: kubectl cluster-info --request-timeout=10s
-
-      - name: Apply VPS overlay
-        if: steps.kubeconfig.outputs.configured == 'true'
-        env:
-          VPS_DOMAIN: ${{ vars.VPS_DOMAIN }}
-          # R2_ENDPOINT / R2_BUCKET are required when the backup config patch is
-          # present (k8s/overlays/vps/backup-config-vps.yaml). render-vps-overlay.sh
-          # fails with a clear error if the tokens are present but the vars are unset.
-          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-        run: |
-          if [ -z "$VPS_DOMAIN" ]; then
-            echo "::error::VPS_DOMAIN repository variable is not set; cannot render ingress/runtime hosts."
-            exit 1
-          fi
-          bash scripts/render-vps-overlay.sh | kubectl apply -f -
-
-      - name: Wait for rollouts to complete
-        if: steps.kubeconfig.outputs.configured == 'true'
-        run: |
-          kubectl get deployments -A --no-headers \
-            -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,REPLICAS:.spec.replicas' \
-            | awk '$3 > 0 {print $1 "/" $2}' \
-            | while read ns_name; do
-                ns="${ns_name%/*}"
-                name="${ns_name#*/}"
-                echo "Waiting for rollout: $name in $ns"
-                kubectl rollout status deployment/"$name" -n "$ns" --timeout=120s
-              done
-
-      - name: Show workload status
-        if: steps.kubeconfig.outputs.configured == 'true'
-        run: kubectl get deployments -A
+          set -euo pipefail
+          kubectl kustomize k8s/overlays/vps | python3 scripts/vps-m7-release-plan.py inventory
+          echo "Validation only. No cluster credentials, apply or promotion."
