@@ -30,8 +30,8 @@ Trivy por digest linux/amd64, mesma base GHCR, 1 CPU/2 GiB, paralelo 1, timeout 
 | Componente | HIGH | CRITICAL | Corrigíveis | SHA256 do relatório local |
 |---|---:|---:|---:|---|
 | Prometheus v3.17.0 | 0 | 0 | 0 | 6c26055f6b8a449f0359be1f36fae2c69b953e1b564f019dea8a1ec75507a2f6 |
-| Loki 3.7.11 | 0 | 0 | 0 | 5db39aaecec625b05170fd9eb99a9a4daec48c472c358df02572cdc9cb271f3 |
-| Alloy v1.23.0 | 0 | 0 | 0 | a65fee410fdfeb453bdf133ed0b9cfcbdb5540b6859dec6786551fc18c9154b |
+| Loki 3.7.11 | 0 | 0 | 0 | 5db39aaeacec625b05170fd9eb99a9a4daec48c472c358df02572cdc9cb271f3 |
+| Alloy v1.23.0 | 0 | 0 | 0 | a65fee410fdfeb453bddf133ed0b9cfcbdb5540b6859dec6786551fc18c9154b |
 | Grafana 13.4.0 | 9 | 0 | 9 | 41674a453498843a322c65712d9be241cbcf34402bb5fe5fc79b13a94ee31604 |
 
 Grafana: CVE-2026-140044 (busybox, busybox-binsh, ssl_client; fix 1.37.0-r32); CVE-2026-107494 e CVE-2026-124709 (libcrypto3/libssl3; fix mais recente indicado 3.5.10-r0); CVE-2026-21728 e CVE-2026-28377 (plugin Tempo distribuído; fix indicado 2.10.3 para a segunda). Não declarar que mudar a base de SO resolve o plugin. Variante oficial 13.4.0-ubuntu confirmada por manifest OCI sha256:65d9af843625316b85b9cb89aad4c70f12db7238630a1cc7e66a20fc94205855; scan iniciado, resultado não confirmado nesta evidência. Não promover Grafana antes de resolver ou qualificar explicitamente as ocorrências. Os três primeiros passaram no filtro HIGH/CRITICAL, mas configuração, runtime, logs, métricas, RBAC e persistência seguem pendentes. Não aplicar o overlay antigo nem migrar dados reais.
