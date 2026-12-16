@@ -45,3 +45,23 @@ Rollback individual: restaurar digest/configuração/rota previamente qualificad
 
 ## Estado desta entrega
 Inventário preliminar e plano documentados. Não executados: scan, manifestos seletivos, testes de protocolo, promoção, backup real ou rollback. Nenhum segredo, deploy, alteração de DNS ou credencial nesta etapa.
+
+## Evidência incremental — primeira onda (16/12/2026)
+
+Consulta somente leitura ao Docker local e GHCR (docker ps, docker inspect, docker image inspect, docker buildx imagetools inspect). Os três containers em execução correspondem aos RepoDigests retornados, com arquitetura local linux/amd64. Os índices Gateway/GitHub também declaram linux/amd64; Repo Research retorna manifesto único, arquitetura local verificada. Não interpretar attestations anexadas como verificação de assinatura/proveniência.
+
+| Componente | Referência observada | Digest de registry |
+|---|---|---|
+| Gateway blue | v0.46.3 | sha256:4d0813e0a4acc143188a29485dc28b7eeb68d20a2152d84d5ff93dfbc85a16e3 |
+| GitHub | main | sha256:9985e9ad2bc5a7a4252d5e405dcd612fc33e00df6bfb5440f8996bd9fc152d5b |
+| Repo Research | main | sha256:cc33e7d5a909555a21c3647c1c1e7f8d76cee70160104bd1bc95e321f4904110 |
+
+Esses digests substituem os pins históricos exclusivamente na prévia seletiva, não no overlay de produção. Revisões OCI, assinatura, scan e CI upstream ainda pendentes. O baseline M3 versionado atribui limite de 500m CPU ao namespace mcp; as duas aplicações declaram juntas 1000m, logo reconciliar quotas reais, concorrência e margem antes de ativar; não reduzir quotas abaixo do uso.
+
+### Prévia inerte, não aplicável como promoção
+
+`kubectl kustomize k8s/overlays/m8-wave1-preview | python3 scripts/verify-vps-m8-preview.py`
+
+O overlay contém apenas 7 recursos: dois Deployments parados, dois Services internos, ConfigMap read-only, SA sem token e NetworkPolicy deny-all. Namespace não criado; nenhum Secret ou ingress; refs de secrets intencionalmente não provisionados. Não executar kubectl apply nesta prévia. O UID de execução, comando/allowlist de hosts do sidecar em namespace diferente, formato da allowlist GitHub, egress mínimo, identidades e quota necessitam qualificação futura. O validador é controle de regressão estrutural, não fronteira de autorização ou prova de isolamento runtime.
+
+Teste em clone temporário do commit 9ec61b683eea1a638663046650df0a36c4bbecbb, no Windows, com `py -3 -m unittest discover -s tests -p test_vps_m8_preview.py -v`: 12/12 PASS, incluindo render Kustomize e negações de replica, ingress, egress, NodePort, tag móvel, namespace, secret compartilhado, escrita, host network, recurso extra/duplicado e ausente. Tentativas anteriores com python.exe e WSL falharam por caminho de Python e kubectl ausente, respectivamente; somente o resultado via py -3 comprova a execução. CI foi configurado, resultado do novo head ainda não verificado. Nenhum deploy, mudança de DNS, segredo real, pull de camadas ou alteração de workload.
