@@ -138,6 +138,11 @@ jobs:
       - name: Verify M6 quota preflight contracts
         run: python3 -m unittest discover -s tests -p test_vps_m6_quota.py -v
 
+      - name: Validate M6 collector phase
+        run: |
+          python3 -m unittest discover -s tests -p test_vps_m6_collector_phase.py -v
+          kubectl kustomize k8s/bootstrap/vps-m6-monitoring | python3 scripts/render-vps-m6-collectors.py > /dev/null
+
       - name: Validate isolated M6 monitoring pilot
         run: kubectl kustomize k8s/bootstrap/vps-m6-monitoring | python3 scripts/verify-vps-m6-monitoring.py
 
