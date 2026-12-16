@@ -1,0 +1,18 @@
+groups:
+- name: m6-collector-health
+  interval: 1m
+  rules:
+  - alert: M6PrometheusScrapeUnavailable
+    expr: (sum(up{job="prometheus"}) or vector(0)) == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Prometheus self-scrape absent or down"
+  - alert: M6AlloyMetricsUnavailable
+    expr: (sum(up{job="m6-alloy"}) or vector(0)) == 0
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Alloy metrics absent or down"

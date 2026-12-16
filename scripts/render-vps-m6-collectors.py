@@ -5,6 +5,7 @@ Input: kubectl kustomize k8s/bootstrap/vps-m6-monitoring.
 Never execute Kubernetes commands. Reject unexpected resources and images.
 """
 import sys
+from pathlib import Path
 import yaml
 
 IMAGES = {
@@ -56,7 +57,18 @@ def render(docs):
             if cfg.count(old) != 2:
                 raise ValueError("unexpected Alloy discovery config")
             # Pilot: no application namespaces, no cross-namespace logs.
-            x["data"]["config.alloy"] = cfg.replace(old, '["monitoring"]')
+            anchor = 'prometheus.scrape "alloy" {'
+            if cfg.count(anchor) != 1:
+                raise ValueError("missing Alloy self-scrape")
+            x["data"]["config.alloy"] = cfg.replace(old, '["monitoring"]').replace(anchor, anchor+'\n      job_name = "m6-alloy"')
+        if key == ("ConfigMap","prometheus-config"):
+            cfg = yaml.safe_load(x["data"]["prometheus.yml"])
+            if "rule_files" in cfg:
+                raise ValueError("unexpected preexisting rule files")
+            cfg["rule_files"] = ["/etc/prometheus/m6-alerts.yml"]
+            x["data"]["prometheus.yml"] = yaml.safe_dump(cfg, sort_keys=False)
+            rulepath = Path(__file__).resolve().parents[1] / "k8s/bootstrap/vps-m6-monitoring/collector-rules/m6-alerts.yml"
+            x["data"]["m6-alerts.yml"] = rulepath.read_text(encoding="utf-8")
         result.append(x)
     if seen != set(IMAGES) or omitted != EXCLUDE:
         raise ValueError("incomplete collector phase")
