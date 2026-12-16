@@ -114,27 +114,73 @@ def require_upload_budget(client, bucket, size):
         seen.add(token)
     raise RuntimeError("R2 inventory page limit reached; upload refused")
 
-def transfer(client, bucket, ciphertext):
+def put_verified(client, bucket, key, ciphertext, expected_sha256, scope,
+                 max_bytes, budget_check=require_upload_budget):
+    """Caller holds the shared writer lock; one conditional PUT, then bounded GET.
+
+    A failed PUT is reconciled by reading exactly the same key, never by
+    blindly repeating the write or deleting a conflicting object.
+    """
     if not BUCKET.fullmatch(bucket):
         raise ValueError("invalid dedicated bucket")
-    if not ciphertext or len(ciphertext) > MAX_BYTES + 65536:
+    if not re.fullmatch(r"vps-m6/(?:synthetic|recovery)/[A-Za-z0-9._/-]+", key) or any(
+        part in ("", ".", "..") for part in key.split("/")
+    ) or len(key) > 240:
+        raise ValueError("invalid recovery object key")
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", scope):
+        raise ValueError("invalid recovery scope")
+    if type(max_bytes) is not int or not 0 < max_bytes <= 65 * 1024 * 1024:
+        raise ValueError("invalid transfer bound")
+    if not isinstance(ciphertext, bytes) or not 0 < len(ciphertext) <= max_bytes:
         raise ValueError("invalid ciphertext size")
-    require_upload_budget(client, bucket, len(ciphertext))
-    key = PREFIX + uuid.uuid4().hex + ".gpg"
-    digest = sha(ciphertext)
-    # Unique immutable-by-convention object; no delete or prune permission needed.
-    client.put_object(Bucket=bucket, Key=key, Body=ciphertext,
-                      ContentType="application/octet-stream",
-                      Metadata={"sha256": digest, "scope": "synthetic"})
-    resp = client.get_object(Bucket=bucket, Key=key)
-    stream = resp["Body"]
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise ValueError("invalid expected hash")
+    if sha(ciphertext) != expected_sha256:
+        raise ValueError("artifact hash mismatch")
+    budget_check(client, bucket, len(ciphertext))
+    put_error = False
     try:
-        downloaded = stream.read(MAX_BYTES + 65537)
-    finally:
-        stream.close()
-    if sha(downloaded) != digest or resp.get("Metadata", {}).get("sha256") != digest:
-        raise RuntimeError("ciphertext round-trip integrity failure")
-    return key, digest
+        client.put_object(Bucket=bucket, Key=key, Body=ciphertext, IfNoneMatch="*",
+                          ContentType="application/octet-stream",
+                          Metadata={"sha256": expected_sha256, "scope": scope})
+    except Exception:
+        put_error = True
+    try:
+        response = client.get_object(Bucket=bucket, Key=key)
+        stream = response["Body"]
+        try:
+            if response.get("ContentLength") != len(ciphertext):
+                raise RuntimeError("R2 length mismatch")
+            meta = response.get("Metadata", {})
+            if meta.get("sha256") != expected_sha256 or meta.get("scope") != scope:
+                raise RuntimeError("R2 metadata mismatch")
+            h = hashlib.sha256()
+            count = 0
+            while True:
+                chunk = stream.read(min(1024 * 1024, len(ciphertext) - count + 1))
+                if not chunk:
+                    break
+                count += len(chunk)
+                if count > len(ciphertext):
+                    raise RuntimeError("R2 response exceeds expected length")
+                h.update(chunk)
+            if count != len(ciphertext) or h.hexdigest() != expected_sha256:
+                raise RuntimeError("R2 digest mismatch")
+        finally:
+            stream.close()
+    except Exception:
+        # Do not expose provider error bodies or credentials. Caller can
+        # reconcile this precise object key rather than create duplicates.
+        raise RuntimeError(f"R2 verification failed; reconcile object {key}") from None
+    return {"object": key, "sha256": expected_sha256, "bytes": count,
+            "reconciled_put": put_error}
+
+
+def transfer(client, bucket, ciphertext):
+    key = PREFIX + uuid.uuid4().hex + ".gpg"
+    result = put_verified(client, bucket, key, ciphertext, sha(ciphertext),
+                          "synthetic", MAX_BYTES + 65536)
+    return result["object"], result["sha256"]
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
