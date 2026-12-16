@@ -7,7 +7,9 @@
 - [ ] Reconciliar revisões OCI, proveniência, scans, CI upstream e demais ondas.
 - [x] Construir prévia inerte seletiva e executar 12 controles offline positivos/negativos.
 - [ ] Qualificar overlay executável seletivo, egress, UID, quota, identidades e políticas negativas de runtime.
-- [ ] Implementar harness de contratos MCP/OAuth com fixtures, sem tokens reais nos artefatos.
+- [x] Implementar harness de contratos MCP/OAuth com fixtures, 15/15 testes locais, sem tokens reais nos artefatos.
+- [x] Registrar triagem de segurança e delegar bloqueios upstream (#463, #489, #13).
+- [ ] Qualificar metadados e fluxo OAuth real, incluindo cliente público, PKCE, refresh e revogação; provar leitura autorizada GitHub sem ampliar allowlist.
 - [ ] Confirmar estratégia de continuidade de sessões, emissor, chaves e clientes OAuth; validar compatibilidade de estado em ambiente isolado.
 - [ ] Qualificar M6/M7, orçamento e canal de acesso de recuperação antes de promover workloads.
 - [ ] Homologar GitHub e Repo Research privados; testar chamadas autorizadas e negações.
