@@ -145,6 +145,9 @@ jobs:
       - name: Verify M6 encrypted backup transport contracts
         run: python3 -m unittest discover -s tests -p test_vps_m6_r2_transport.py -v
 
+      - name: Verify M6 K3s encrypted capture contracts
+        run: python3 -m unittest discover -s tests -p test_vps_m6_k3s_backup.py -v
+
       - name: Verify M6 K3s recovery on disposable hosted runner
         if: github.event_name == 'pull_request'
         timeout-minutes: 8
