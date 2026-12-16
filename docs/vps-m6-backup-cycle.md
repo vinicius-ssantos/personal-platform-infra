@@ -21,3 +21,18 @@ O CLI `scripts/vps-m6-backup-cycle.py` reutiliza os coletores PostgreSQL/K3s e o
 5. Rollback: desativar apenas o timer/serviço novo; conservar journal e ciphertext. Não alterar serviços de produção nem eliminar recovery points.
 
 Testes locais: `python -m unittest discover -s tests -p test_vps_m6_backup_cycle.py -v`. Fixtures simuladas não demonstram operação VPS/R2. M6 e M7 permanecem abertas.
+
+## Verificador de saúde independente
+
+`python3 scripts/vps-m6-backup-health.py --journal-dir <diretorio-privado>` lê o journal
+atômico sem alterar estado, executar captura, acessar R2 ou usar credenciais.
+Emite JSON sanitizado por ativo e sai 0 somente se ambos estiverem saudáveis;
+ausência, pendência, falha, bloqueio, incoerência e idade excessiva retornam 1.
+A idade usa o timestamp de publicação no nome do ciphertext, não o horário
+do GET (uma transferência tardia não torna um backup antigo recente).
+Alerta antecipado em 18h; estado stale em 23h, com margem para captura de até
+20 minutos e RPO alvo de 24h. Isto não prova o instante transacional exato,
+a persistência externa atual nem a restaurabilidade. O verificador deve
+ser chamado por mecanismo periódico independente do escritor; a entrega em
+canal externo ainda deve ser implantada e qualificada. Não ativa serviço
+nem timer.
