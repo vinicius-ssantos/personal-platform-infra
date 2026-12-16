@@ -1,0 +1,41 @@
+name: M4 external IPv6 probe
+on:
+  push:
+    branches: [test/vps-m4-ipv6-external]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check independent IPv6 connectivity and owned VPS ports
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import socket, sys
+          def connect(address, port):
+              with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as s:
+                  s.settimeout(4)
+                  try:
+                      s.connect((address, port, 0, 0))
+                      return "CONNECTED"
+                  except OSError as e:
+                      return type(e).__name__ + ":" + str(e.errno)
+          controls = [("2606:4700:4700::1111", 443), ("2001:4860:4860::8888", 443)]
+          results = [connect(ip, port) for ip, port in controls]
+          print("IPV6_CONTROLS=" + ",".join(results), flush=True)
+          if "CONNECTED" not in results:
+              print("IPV6_NOT_TESTED_NO_INDEPENDENT_CONTROL", flush=True)
+              sys.exit(2)
+          target = "2a02:4780:6e:659f::1"
+          result = {p: connect(target, p) for p in (22,80,443,6443,10250,5432,6379)}
+          for port, status in result.items():
+              print(f"PORT={port} RESULT={status}", flush=True)
+          if result[22] != "CONNECTED":
+              print("IPV6_NOT_QUALIFIED_SSH_POSITIVE_CONTROL_FAILED")
+              sys.exit(3)
+          if any(result[p] == "CONNECTED" for p in result if p != 22):
+              print("IPV6_UNEXPECTED_EXPOSURE")
+              sys.exit(4)
+          print("IPV6_EXTERNAL_PORT_TEST_PASS")
+          PY
