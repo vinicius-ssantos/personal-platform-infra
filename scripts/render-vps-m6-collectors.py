@@ -60,7 +60,21 @@ def render(docs):
             anchor = 'prometheus.scrape "alloy" {'
             if cfg.count(anchor) != 1:
                 raise ValueError("missing Alloy self-scrape")
-            x["data"]["config.alloy"] = cfg.replace(old, '["monitoring"]').replace(anchor, anchor+'\n      job_name = "m6-alloy"')
+            cfg = cfg.replace(old, '["monitoring"]')
+            self_target = 'targets         = prometheus.exporter.self.alloy.targets'
+            if cfg.count(self_target) != 1:
+                raise ValueError("unexpected Alloy self target")
+            # The exporter sets job=integrations/self, which takes precedence
+            # over scrape job_name. Rewrite the target label explicitly.
+            cfg = cfg.replace(self_target, 'targets         = discovery.relabel.m6_self.output')
+            cfg += '''\n\ndiscovery.relabel "m6_self" {
+  targets = prometheus.exporter.self.alloy.targets
+  rule {
+    target_label = "job"
+    replacement = "m6-alloy"
+  }
+}\n'''
+            x["data"]["config.alloy"] = cfg
         if key == ("ConfigMap","prometheus-config"):
             cfg = yaml.safe_load(x["data"]["prometheus.yml"])
             if "rule_files" in cfg:
