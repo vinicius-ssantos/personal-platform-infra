@@ -129,9 +129,11 @@ def snapshot_db(source, target):
             raise RuntimeError("Kine table empty")
 
 
-def make_archive(files, version, captured_at):
+def make_archive(files, version, captured_at, asset="k3s-sqlite"):
+    if asset not in ("k3s-sqlite", "postgres-logical"):
+        raise ValueError("unknown recovery asset")
     manifest = {
-        "schema": 1, "asset": "k3s-sqlite", "version": version,
+        "schema": 1, "asset": asset, "version": version,
         "captured_at": captured_at,
         "members": {name: {"bytes": len(data), "sha256": digest(data)}
                     for name, data in sorted(files.items())},
@@ -193,7 +195,9 @@ def capture(data_root, config_root, unit_root, state_dir, home, recipient, versi
         return encrypt(plaintext, home, recipient)
 
 
-def store_local(state_dir, ciphertext):
+def store_local(state_dir, ciphertext, prefix="k3s"):
+    if prefix not in ("k3s", "postgres"):
+        raise ValueError("unknown recovery artifact prefix")
     if not 0 < len(ciphertext) <= MAX_CIPHERTEXT:
         raise ValueError("ciphertext size refused")
     state_dir = private_dir(state_dir)
@@ -205,7 +209,7 @@ def store_local(state_dir, ciphertext):
         used += info.st_size
     if used + len(ciphertext) > MAX_LOCAL:
         raise RuntimeError("local ciphertext budget exceeded; do not prune blindly")
-    name = "k3s-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex + ".tar.gpg"
+    name = prefix + "-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex + ".tar.gpg"
     output = state_dir / name
     fd, temp = tempfile.mkstemp(prefix=".k3s-cipher-", dir=state_dir)
     try:
