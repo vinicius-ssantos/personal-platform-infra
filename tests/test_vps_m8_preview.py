@@ -1,0 +1,86 @@
+"""Negative controls against the rendered inert M8 preview (no cluster access)."""
+import copy
+import importlib.util
+from pathlib import Path
+import subprocess
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("preview", ROOT / "scripts/verify-vps-m8-preview.py")
+preview = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(preview)
+
+
+class PreviewTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(ROOT / "k8s/overlays/m8-wave1-preview")],
+            text=True,
+        )
+        cls.docs = [d for d in yaml.safe_load_all(rendered) if d]
+
+    def setUp(self):
+        self.data = copy.deepcopy(self.docs)
+
+    def get(self, kind, name=None):
+        return next(d for d in self.data if d["kind"] == kind
+                    and (name is None or d["metadata"]["name"] == name))
+
+    def reject(self):
+        with self.assertRaises(ValueError):
+            preview.verify(self.data)
+
+    def test_preview(self):
+        preview.verify(self.data)
+
+    def test_replica(self):
+        self.get("Deployment")["spec"]["replicas"] = 1
+        self.reject()
+
+    def test_ingress(self):
+        self.data.append({"kind": "Ingress", "metadata": {"name": "public", "namespace": preview.NS}})
+        self.reject()
+
+    def test_mutable_image(self):
+        self.get("Deployment")["spec"]["template"]["spec"]["containers"][0]["image"] = "example:main"
+        self.reject()
+
+    def test_wrong_namespace(self):
+        self.get("Service")["metadata"]["namespace"] = "mcp"
+        self.reject()
+
+    def test_egress(self):
+        self.get("NetworkPolicy")["spec"]["egress"] = [{}]
+        self.reject()
+
+    def test_nodeport(self):
+        self.get("Service")["spec"]["type"] = "NodePort"
+        self.reject()
+
+    def test_write_enabled(self):
+        self.get("ConfigMap")["data"]["GITHUB_READ_ONLY"] = "false"
+        self.reject()
+
+    def test_shared_secret(self):
+        env = self.get("Deployment", "github-unified-mcp")["spec"]["template"]["spec"]["containers"][0]["env"]
+        env[0]["valueFrom"]["secretKeyRef"]["name"] = "platform-secrets"
+        self.reject()
+
+    def test_extra_resource(self):
+        self.data.append(copy.deepcopy(self.get("Service")))
+        self.reject()
+
+    def test_missing_resource(self):
+        self.data.remove(self.get("NetworkPolicy"))
+        self.reject()
+
+    def test_host_network(self):
+        self.get("Deployment")["spec"]["template"]["spec"]["hostNetwork"] = True
+        self.reject()
+
+
+if __name__ == "__main__":
+    unittest.main()

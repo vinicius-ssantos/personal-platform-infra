@@ -156,6 +156,14 @@ jobs:
       - name: Validate isolated M6 monitoring pilot
         run: kubectl kustomize k8s/bootstrap/vps-m6-monitoring | python3 scripts/verify-vps-m6-monitoring.py
 
+      - name: Verify M8 read-only MCP and OAuth contract fixture
+        run: python3 -m unittest discover -s tests -p 'test_vps_m8_contract_probe.py' -v
+
+      - name: Verify inert M8 wave-1 preview
+        run: |
+          python3 -m unittest discover -s tests -p 'test_vps_m8_preview.py' -v
+          kubectl kustomize k8s/overlays/m8-wave1-preview | python3 scripts/verify-vps-m8-preview.py
+
       - name: Install kube-score
         run: |
           KUBE_SCORE_VERSION=1.20.0
@@ -300,6 +308,14 @@ jobs:
 
           kubectl kustomize k8s/addons/keda-http/pilot > /dev/null
           echo "OK k8s/addons/keda-http/pilot"
+
+      - name: Verify M8 read-only MCP and OAuth contract fixture
+        run: python3 -m unittest discover -s tests -p 'test_vps_m8_contract_probe.py' -v
+
+      - name: Verify inert M8 wave-1 preview
+        run: |
+          python3 -m unittest discover -s tests -p 'test_vps_m8_preview.py' -v
+          kubectl kustomize k8s/overlays/m8-wave1-preview | python3 scripts/verify-vps-m8-preview.py
 
       - name: Install kube-score
         run: |
