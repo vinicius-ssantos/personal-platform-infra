@@ -1,5 +1,14 @@
 # VPS disaster recovery and bootstrap
 
+> **VPS M6 recovery is not yet qualified.** This legacy runbook does not
+> restore the current K3s datastore, PostgreSQL, Redis, or their recovery
+> credentials. Its bootstrap, Terraform apply, and workload commands must not
+> be run against the adopted VPS as a recovery procedure. Follow the current
+> [M6 recovery inventory](vps-m6-recovery-inventory.md) and
+> [M6 recovery preparation](vps-m6-recovery-preparation.md); restore only
+> after verifying an encrypted recovery point and its independent key custody.
+> A full isolated rebuild and restore remains to be demonstrated.
+
 This runbook describes the minimum data and steps needed to rebuild the personal platform after a local workstation reset, lost kubeconfig, VPS rebuild, or full machine loss.
 
 Do not store real secret values in this repository.
