@@ -13,13 +13,13 @@ class TestPhase(unittest.TestCase):
         for name,img in m.IMAGES.items():
             docs.append({"kind":"Deployment","metadata":{"name":name,"namespace":"monitoring"},"spec":{"template":{"spec":{"containers":[{"name":name,"image":img.split("@")[0]}]}}}})
         docs.append({"kind":"Role","metadata":{"name":"alloy-pod-logs","namespace":"data"}})
-        docs.append({"kind":"ConfigMap","metadata":{"name":"alloy-config","namespace":"monitoring"},"data":{"config.alloy":'["mcp", "bff", "vos", "monitoring", "edge", "edge-connector", "data"]\n'*2}})
+        docs.append({"kind":"ConfigMap","metadata":{"name":"alloy-config","namespace":"monitoring"},"data":{"config.alloy":'["mcp", "bff", "vos", "monitoring", "edge", "edge-connector", "data"]\n'*2+'prometheus.scrape "alloy" {\n}'}})
         return docs
     def test_exact_phase(self):
         out=m.render(self.fixture())
         self.assertEqual({x["metadata"]["name"]:x["spec"]["template"]["spec"]["containers"][0]["image"] for x in out if x["kind"]=="Deployment"},m.IMAGES)
         self.assertTrue(all(x["metadata"]["namespace"]=="monitoring" for x in out))
-        self.assertEqual(next(x["data"]["config.alloy"] for x in out if x["kind"]=="ConfigMap"),'["monitoring"]\n'*2)
+        self.assertEqual(next(x["data"]["config.alloy"] for x in out if x["kind"]=="ConfigMap"),'["monitoring"]\n'*2+'prometheus.scrape "alloy" {\n      job_name = "m6-alloy"\n}')
         self.assertFalse(any((x["kind"],x["metadata"]["name"]) in m.EXCLUDE for x in out))
     def test_unexpected_kind(self):
         with self.assertRaises(ValueError):
