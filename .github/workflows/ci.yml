@@ -132,6 +132,9 @@ jobs:
           kubectl kustomize k8s/addons/keda-http/pilot > /dev/null
           echo "OK k8s/addons/keda-http/pilot"
 
+      - name: Verify M7 image-only admission contracts
+        run: python3 -m unittest discover -s tests -p test_vps_m7_admission.py -v
+
       - name: Verify M7 offline release contracts
         run: python3 -m unittest discover -s tests -p test_vps_m7_release_plan.py -v
 

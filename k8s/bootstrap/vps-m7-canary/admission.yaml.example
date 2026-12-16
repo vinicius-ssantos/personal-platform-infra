@@ -1,0 +1,31 @@
+# Template ONLY. Replace CA and qualify service before use. Never apply unmodified.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: m7-release-image-only
+webhooks:
+- name: release.m7.platform.invalid
+  admissionReviewVersions: ["v1"]
+  failurePolicy: Fail
+  matchPolicy: Exact
+  sideEffects: None
+  timeoutSeconds: 3
+  clientConfig:
+    service:
+      namespace: m7-canary
+      name: m7-admission
+      path: /validate
+      port: 443
+    caBundle: REPLACE_WITH_LAB_CA
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: m7-canary
+  matchConditions:
+  - name: release-service-account
+    expression: 'request.userInfo.username == "system:serviceaccount:m7-canary:m7-release"'
+  rules:
+  - apiGroups: ["apps"]
+    apiVersions: ["v1"]
+    operations: ["UPDATE"]
+    resources: ["deployments"]
+    scope: Namespaced
