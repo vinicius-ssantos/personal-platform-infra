@@ -84,3 +84,23 @@ Trivy 0.77.0 pinado conforme M6, sem socket Docker. Download da DB atual foi int
 GitHub: críticos reportados em PyJWT, certifi, anyio e uv; confirmar DB atual e aplicabilidade. Contagens de ocorrências, não CVEs únicas. Scanner alertou sobre SBOM de terceiros. Hashes calculados via Python após Get-FileHash indisponível. Export Repo Research por digest falhou por blob ausente e retry por tag/--platform linux/amd64 falhou apesar de inspeção local amd64. Não substituir o container ativo nem declarar a imagem íntegra. Labels: GitHub revisão 7f3bbb4b843f8f491fe6e6ee8348c5beb6cc57e6; Gateway sem revisão; Repo Research sem labels. Não há validação de assinatura.
 
 Pendências delegadas: [Gateway #463](https://github.com/vinicius-ssantos/central-mcp-gateway/issues/463), [GitHub #489](https://github.com/vinicius-ssantos/github-unified-mcp/issues/489), [Repo Research #13](https://github.com/vinicius-ssantos/repo-research-mcp/issues/13). Bloquear promoção das três imagens até qualificação. PR #357: head anterior e617092 com checks reportados como PASS no gh CLI, merge pela API recusado novamente por regra que espera Validate infra scaffold; sem bypass. M6 e M7 continuam abertas. Nenhuma mutação de produção.
+
+## Evidência de qualificação incremental dos artefatos (16/12/2026)
+
+PRs upstream integradas: GitHub #490 (0c4234e), Repo Research #14 (9f47164), Gateway #464 (50182a9). Release Gateway v0.51.2: run 49712679645 SUCCESS. Repo Research publish 49712037766 SUCCESS, GitHub publish 49712376012 SUCCESS. Trivy 0.77.0, DB v2 UpdatedAt 16/12/2026 01:11 UTC, NextUpdate 17/12; manifestos linux/amd64 baixados e exportados integralmente, scan por archive offline com base fresca. Contagens são ocorrências e não CVEs únicas.
+
+| Serviço | Manifesto SHA256 | HIGH | CRITICAL | Com fix |
+|---|---|---:|---:|---:|
+| Gateway v0.51.2 | 8fc5aa2a32411ba9f65626dad78add75c07a8f98a87c87028f6a96c6d1d61958 | 58 | 0 | 9 |
+| GitHub MCP | 36c6fe7927d58cf1fc8ff8015eb8d52f1ad280144152183162dfce3a52b9e867 | 63 | 0 | 14 |
+| Repo Research | fa3c66dc0c22b27a4004b2eea4ebd4b23e6e56da3853ac3967700f8497bf8954 | 60 | 0 | 11 |
+
+Hashes dos relatórios: Gateway 9334cc6140a7651e8b1459eb0eb8e399866d4245f5fe23537dcc3a8a7b8f5dcb; GitHub c9bb009b754e490db5232d7cba6b62a48e162d4110c4d88bcb424971c8a8dbcd; Research aa6c86161d52a28f876e26fa35468bff2c3b76c55de0260a47e0cfad0efe0f59. Attestations BuildKit presentes nos índices; assinatura e vínculo criptográfico ainda não qualificados. A triagem anterior de Research não tinha scan; novo artefato exportou corretamente. Não declarar eliminação de HIGH: base Debian e dependências requerem tratamento ou aceite explícito fundamentado. Não mascarar findings.
+
+Gateway manifesto publicado: Docker sem rede, filesystem read-only, cap-drop ALL, no-new-privileges, 512Mi/0.5 CPU, credenciais descartáveis, TestClient da aplicação real em memória. 15/15 verificações PASS, incluindo discovery/issuer/PKCE S256, ausência/invalidade do token, redirect negado, login, consentimento, state, troca de código, initialize/notificação/listagem, escopo do catálogo, revogação e nova negação. Metadados anunciam client_secret_post, não none. Não é falha de cliente confidencial; cliente público, Redis refresh e continuidade de estado permanecem não comprovados. Sem upstream real. Logs sintéticos brutos não publicados.
+
+Repo Research manifesto publicado: teste real de initialize com bearer ausente, inválido e válido retornou HTTP 200 nos três casos. Falha de autenticação de transporte. Gateway já envia Authorization Bearer. PR upstream #15 corrige a origem e preserva stdio; 100 testes locais PASS, Ruff/mypy PASS; a imagem escaneada ainda NÃO contém essa correção. O comando legado do Deployment executa mcp.run diretamente e contornaria o middleware: a prévia agora exige entrypoint repo-research-mcp, hosts explícitos e 0 réplicas. Não utilizar overlay amplo para deploy. Revalidar UID/digest e probes após publicação da correção.
+
+Os três manifestos anteriores executaram id como UID 100/GID 101. Prévia fixa esses valores (Kubernetes não deve depender de USER nominal com runAsNonRoot), corrige allowlist GitHub vazia no formato CSV real, preserva deny-all e credenciais inexistentes. 30/30 testes offline PASS, incluindo três novos controles de entrypoint, host wildcard e identidade ausente.
+
+VPS leitura anterior: mcp quota 200m CPU/2Gi, sem pods; limites declarados dos três workloads somam 1500m/1536Mi, déficit CPU 1300m. A soma das quotas de namespaces é 3 CPU/9Gi. Redistribuir ou reduzir limites exige medição representativa; não alterar quotas abaixo do consumo nem relaxar orçamento automaticamente. M6/M7 issues #7/#8 abertas. M8 permanece bloqueada para ativação, E2E real e troca de rota; nenhuma mutação VPS nesta etapa.

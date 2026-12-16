@@ -77,6 +77,20 @@ class PreviewTests(unittest.TestCase):
         self.data.remove(self.get("NetworkPolicy"))
         self.reject()
 
+    def test_non_numeric_identity(self):
+        self.get("Deployment")["spec"]["template"]["spec"]["securityContext"].pop("runAsUser")
+        self.reject()
+
+    def test_sidecar_legacy_command(self):
+        c = self.get("Deployment", "repo-research-sidecar")["spec"]["template"]["spec"]["containers"][0]
+        c["command"] = ["python", "-c", "legacy_direct_mcp_run"]
+        self.reject()
+
+    def test_sidecar_host_wildcard(self):
+        c = self.get("Deployment", "repo-research-sidecar")["spec"]["template"]["spec"]["containers"][0]
+        next(e for e in c["env"] if e["name"] == "FASTMCP_ALLOWED_HOSTS")["value"] = "*"
+        self.reject()
+
     def test_host_network(self):
         self.get("Deployment")["spec"]["template"]["spec"]["hostNetwork"] = True
         self.reject()
