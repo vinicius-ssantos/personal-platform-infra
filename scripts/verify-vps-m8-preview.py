@@ -1,11 +1,16 @@
 """Offline validation of the inert M8 wave-1 preview, never a deploy gate."""
-import re
 import sys
 
 import yaml
 
 NS = "m8-wave1-preview"
 SERVICES = {"github-unified-mcp", "repo-research-sidecar"}
+IMAGES = {
+    "github-unified-mcp": "ghcr.io/vinicius-ssantos/github-unified-mcp@sha256:aeb9598257e8ccc4e0aab951134f80809e9dcce5ac464f7c962c4ae564bb6d73",
+    "repo-research-sidecar": "ghcr.io/vinicius-ssantos/repo-research-mcp@sha256:6ed17477f99976670bc7981e06bed13bbf8b887958dc004b70c399ddba893f4f",
+}
+CPU_LIMITS = {"github-unified-mcp": "400m", "repo-research-sidecar": "300m"}
+TMP = [{"name": "runtime-tmp", "emptyDir": {"medium": "Memory", "sizeLimit": "64Mi"}}]
 EXPECTED = ({("Deployment", n) for n in SERVICES}
             | {("Service", n) for n in SERVICES}
             | {("ConfigMap", "github-unified-mcp-config"),
@@ -51,7 +56,9 @@ def verify(docs):
             require(data.get("GITHUB_READ_ONLY") == "true"
                     and data.get("GITHUB_ENABLE_DANGEROUS_TOOLS") == "false"
                     and data.get("GITHUB_REQUIRE_ALLOWED_REPOS") == "true"
-                    and data.get("GITHUB_ALLOWED_REPOS") == "",
+                    and data.get("GITHUB_ALLOWED_REPOS") == ""
+                    and data.get("FASTMCP_ALLOWED_HOSTS") ==
+                    "github-unified-mcp.m8-wave1-preview.svc.cluster.local:8765",
                     "unsafe GitHub defaults")
         elif kind == "Deployment":
             require(spec.get("replicas") == 0, "preview must remain stopped")
@@ -60,19 +67,24 @@ def verify(docs):
                     and pod.get("automountServiceAccountToken") is False,
                     "unexpected pod identity")
             require(not any(pod.get(k) for k in
-                            ("hostNetwork", "hostPID", "hostIPC", "volumes",
+                            ("hostNetwork", "hostPID", "hostIPC",
                              "initContainers", "ephemeralContainers", "imagePullSecrets")),
                     "unexpected host or storage access")
+            require(pod.get("volumes") == TMP, "unexpected storage")
             require(pod.get("securityContext", {}).get("runAsNonRoot") is True
                     and pod["securityContext"].get("runAsUser") == 100
                     and pod["securityContext"].get("runAsGroup") == 101
+                    and pod["securityContext"].get("fsGroup") == 101
                     and pod["securityContext"].get("seccompProfile", {}).get("type") == "RuntimeDefault",
                     "pod hardening missing")
             require(len(pod["containers"]) == 1, "unexpected container")
             c = pod["containers"][0]
-            image_name = "github-unified-mcp" if name == "github-unified-mcp" else "repo-research-mcp"
-            require(re.fullmatch(r"ghcr\.io/vinicius-ssantos/" + image_name + r"@sha256:[0-9a-f]{64}", c["image"]),
-                    "image is not pinned")
+            require(c.get("image") == IMAGES[name], "unexpected image digest")
+            require(c.get("resources", {}).get("limits") ==
+                    {"cpu": CPU_LIMITS[name], "memory": "512Mi"},
+                    "unexpected candidate resource limits")
+            require(c.get("tty") is False and c.get("stdin") is False,
+                    "interactive terminal forbidden")
             if name == "repo-research-sidecar":
                 require(c.get("command") == ["repo-research-mcp"] and not c.get("args"),
                         "sidecar must use its authenticated entrypoint")
@@ -82,11 +94,13 @@ def verify(docs):
                         "unexpected sidecar host allowlist")
             sec = c.get("securityContext", {})
             require(sec.get("allowPrivilegeEscalation") is False
+                    and sec.get("readOnlyRootFilesystem") is True
                     and not sec.get("privileged")
                     and "ALL" in sec.get("capabilities", {}).get("drop", [])
                     and not sec.get("capabilities", {}).get("add"),
                     "container hardening missing")
-            require(not c.get("volumeMounts") and not c.get("volumeDevices")
+            require(c.get("volumeMounts") == [{"name": "runtime-tmp", "mountPath": "/tmp"}]
+                    and not c.get("volumeDevices")
                     and all(not p.get("hostPort") for p in c.get("ports", [])),
                     "unexpected host access")
             expected_secret = ("m8-github-preview-unprovisioned" if name == "github-unified-mcp"
