@@ -1,0 +1,78 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Offline preview only: namespace deliberately not created here.
+namespace: m8-wave1-preview
+resources:
+  - ../../base/apps/github-unified-mcp
+  - ../../base/apps/repo-research-sidecar
+  - isolation.yaml
+# Historical pins from VPS overlay, NOT qualified deployment candidates.
+images:
+  - name: ghcr.io/vinicius-ssantos/github-unified-mcp
+    digest: sha256:3e9b2c22a7cd531abda4c2e838f72f482ea28fcd37db62b9716e47e5461e9d8d
+  - name: ghcr.io/vinicius-ssantos/repo-research-mcp
+    digest: sha256:7e8b805c269e8cea82fae165d4398e4da3cf3c73d1e2ca5cbf6b7b173713ccda
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: m8-preview
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: false
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          seccompProfile:
+            type: RuntimeDefault
+          runAsNonRoot: true
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+  - target:
+      kind: ConfigMap
+      name: github-unified-mcp-config
+    patch: |-
+      - op: replace
+        path: /data/GITHUB_READ_ONLY
+        value: "true"
+      - op: replace
+        path: /data/GITHUB_ENABLE_DANGEROUS_TOOLS
+        value: "false"
+      - op: add
+        path: /data/GITHUB_REQUIRE_ALLOWED_REPOS
+        value: "true"
+      - op: add
+        path: /data/GITHUB_ALLOWED_REPOS
+        value: "[]"
+  - target:
+      kind: Deployment
+      name: github-unified-mcp
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name
+        value: m8-github-preview-unprovisioned
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
+        value: m8-github-preview-unprovisioned
+  - target:
+      kind: Deployment
+      name: repo-research-sidecar
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/3/valueFrom/secretKeyRef/name
+        value: m8-research-preview-unprovisioned
+      - op: replace
+        path: /spec/template/spec/containers/0/env/4/valueFrom/secretKeyRef/name
+        value: m8-research-preview-unprovisioned
+      - op: replace
+        path: /spec/template/spec/containers/0/env/5/valueFrom/secretKeyRef/name
+        value: m8-research-preview-unprovisioned
