@@ -60,3 +60,11 @@ for role in roles:
         assert set(rule["verbs"]) <= {"get","list","watch"}
 assert not any(x["kind"] in {"ClusterRole","ClusterRoleBinding"} for x in docs)
 print("PASS persistence Retain, restricted PSA, namespace-only RBAC, alert error state")
+
+policies={x["metadata"]["name"]:x["spec"] for x in docs if x["kind"]=="NetworkPolicy"}
+loki=policies["allow-loki-from-monitoring"]
+assert {x["podSelector"]["matchLabels"]["app"] for x in loki["ingress"][0]["from"]}=={"alloy","grafana"}
+assert loki["ingress"][0]["ports"]==[{"protocol":"TCP","port":3100}]
+assert policies["allow-grafana-from-ingress"]["ingress"]==[]
+assert not any(x["kind"]=="ResourceQuota" for x in docs)
+print("PASS least privilege ingress and quota plan excluded from overlay")
