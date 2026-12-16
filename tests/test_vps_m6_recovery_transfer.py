@@ -18,29 +18,33 @@ class Client:
         self.corrupt = False
 
     def put_object(self, **kwargs):
+        assert kwargs['IfNoneMatch'] == '*'
+        if kwargs['Key'] in self.objects:
+            raise RuntimeError('precondition failed')
         self.objects[kwargs['Key']] = kwargs
 
     def get_object(self, **kwargs):
         item = self.objects[kwargs['Key']]
         data = b'bad' if self.corrupt else item['Body']
-        return {'Body': io.BytesIO(data), 'Metadata': item['Metadata']}
+        return {'Body': io.BytesIO(data), 'Metadata': item['Metadata'],
+                'ContentLength': len(item['Body'])}
 
     def list_objects_v2(self, **kwargs):
         return {'IsTruncated': False, 'Contents': []}
 
 
 class TransferTests(unittest.TestCase):
-    def test_uncertain_put_reports_object_key(self):
+    def test_uncertain_put_reconciles_exact_object(self):
         class UncertainClient(Client):
             def put_object(self, **kwargs):
                 super().put_object(**kwargs)
                 raise TimeoutError('simulated timeout')
         client = UncertainClient()
         data = b'synthetic'
-        with self.assertRaises(RuntimeError) as error:
-            module.transfer(client, 'test-bucket', data, hashlib.sha256(data).hexdigest(),
-                            lambda *args: None, contextlib.nullcontext())
-        self.assertIn(next(iter(client.objects)), str(error.exception))
+        key, digest = module.transfer(client, 'test-bucket', data, hashlib.sha256(data).hexdigest(),
+                                      lambda *args: None, contextlib.nullcontext())
+        self.assertEqual(key, next(iter(client.objects)))
+        self.assertEqual(digest, hashlib.sha256(data).hexdigest())
 
     @unittest.skipIf(__import__('os').name == 'nt', 'POSIX lock required')
     def test_real_local_lock(self):
