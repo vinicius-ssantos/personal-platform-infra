@@ -32,3 +32,31 @@ alert=next(x for x in docs if x["kind"]=="ConfigMap" and x["metadata"]["name"]==
 assert "contact-points.yaml" not in alert["data"] and "policies.yaml" not in alert["data"]
 assert 1000+200+200+100+1000+350+150==3000
 print("PASS monitoring overlay: digest, resources, isolation, no external alert destination; 900m/1408Mi")
+
+assert all("execErrState: OK" not in alert["data"]["rules.yaml"] for _ in [0])
+assert "execErrState: Error" in alert["data"]["rules.yaml"]
+ns=next(x for x in docs if x["kind"]=="Namespace" and x["metadata"]["name"]=="monitoring")
+assert ns["metadata"]["labels"]["pod-security.kubernetes.io/enforce"]=="restricted"
+pvs={x["metadata"]["name"]:x for x in docs if x["kind"]=="PersistentVolume"}
+pvcs={x["metadata"]["name"]:x for x in docs if x["kind"]=="PersistentVolumeClaim"}
+assert set(pvs)=={"m6-prometheus","m6-loki","m6-grafana"}
+assert set(pvcs)=={"prometheus-data","loki-data","grafana-data"}
+for name,size in [("prometheus","2Gi"),("loki","4Gi"),("grafana","1Gi")]:
+    pv=pvs["m6-"+name]["spec"]
+    claim=pvcs[name+"-data"]["spec"]
+    assert pv["persistentVolumeReclaimPolicy"]=="Retain"
+    assert pv["capacity"]["storage"]==claim["resources"]["requests"]["storage"]==size
+    assert claim["volumeName"]=="m6-"+name
+    assert pv["claimRef"]=={"namespace":"monitoring","name":name+"-data"}
+    assert pv["local"]["path"]=="/var/lib/platform-data/m6/"+name
+    volume=next(v for v in deployments[name]["spec"]["template"]["spec"]["volumes"] if v["name"]=="data")
+    assert volume["persistentVolumeClaim"]["claimName"]==name+"-data"
+    assert "emptyDir" not in volume
+roles=[x for x in docs if x["kind"]=="Role" and x["metadata"]["name"]=="alloy-pod-logs"]
+assert {x["metadata"]["namespace"] for x in roles}=={"mcp","bff","vos","monitoring","edge","edge-connector","data"}
+for role in roles:
+    for rule in role["rules"]:
+        assert set(rule["resources"]) <= {"pods","pods/log","events"}
+        assert set(rule["verbs"]) <= {"get","list","watch"}
+assert not any(x["kind"] in {"ClusterRole","ClusterRoleBinding"} for x in docs)
+print("PASS persistence Retain, restricted PSA, namespace-only RBAC, alert error state")

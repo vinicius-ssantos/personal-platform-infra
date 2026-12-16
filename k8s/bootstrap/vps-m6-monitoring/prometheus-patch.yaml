@@ -27,5 +27,6 @@ spec:
             - --web.enable-remote-write-receiver
       volumes:
         - name: data
-          emptyDir:
-            sizeLimit: 768Mi
+          emptyDir: null
+          persistentVolumeClaim:
+            claimName: prometheus-data
