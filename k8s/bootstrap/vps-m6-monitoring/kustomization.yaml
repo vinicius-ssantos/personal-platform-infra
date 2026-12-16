@@ -3,8 +3,12 @@ kind: Kustomization
 resources:
   - ../../base/monitoring
   - prometheus-ingress.yaml
+  - storage.yaml
+  - extra-alloy-rbac.yaml
 patches:
+  - path: namespace-patch.yaml
   - path: prometheus-patch.yaml
+  - path: alloy-config-patch.yaml
   - path: loki-patch.yaml
   - path: alloy-patch.yaml
   - path: grafana-patch.yaml
