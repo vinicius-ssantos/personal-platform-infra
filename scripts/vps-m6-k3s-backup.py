@@ -130,7 +130,7 @@ def snapshot_db(source, target):
 
 
 def make_archive(files, version, captured_at, asset="k3s-sqlite"):
-    if asset not in ("k3s-sqlite", "postgres-logical"):
+    if asset not in ("k3s-sqlite", "postgres-logical", "redis-aof"):
         raise ValueError("unknown recovery asset")
     manifest = {
         "schema": 1, "asset": asset, "version": version,
@@ -196,7 +196,7 @@ def capture(data_root, config_root, unit_root, state_dir, home, recipient, versi
 
 
 def store_local(state_dir, ciphertext, prefix="k3s"):
-    if prefix not in ("k3s", "postgres"):
+    if prefix not in ("k3s", "postgres", "redis"):
         raise ValueError("unknown recovery artifact prefix")
     if not 0 < len(ciphertext) <= MAX_CIPHERTEXT:
         raise ValueError("ciphertext size refused")

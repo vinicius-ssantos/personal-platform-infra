@@ -159,6 +159,9 @@ jobs:
       - name: Verify M6 PostgreSQL logical capture contracts
         run: python3 -m unittest discover -s tests -p test_vps_m6_postgres_backup.py -v
 
+      - name: Verify M6 Redis live capture contracts
+        run: python3 -m unittest discover -s tests -p test_vps_m6_redis_backup.py -v
+
       - name: Verify M6 recurring backup cycle contracts
         run: python3 -m unittest discover -s tests -p test_vps_m6_backup_cycle.py -v
 
