@@ -33,6 +33,7 @@ MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_CIPHERTEXT = MAX_ARCHIVE + 1024 * 1024
 MAX_LOCAL = 512 * 1024 * 1024
 BUCKET = "personal-platform-backups"
+R2_ACCOUNT = "e14ea0ad3458ee477f1d8cad7d9f4284"
 PREFIX = "vps-m6/recovery/k3s/"
 HOST = "srv2278915"
 
@@ -94,6 +95,13 @@ def recovery_files(data_root, config_root, unit_root):
                 raise ValueError("configuration file count exceeded")
     if not result.get("etc/systemd/system/k3s.service"):
         raise ValueError("standard systemd unit required; review alternate installation")
+    # Refuse nonstandard datastore/config overrides rather than exporting stale data.
+    unsupported = (b"datastore-endpoint", b"K3S_DATASTORE_ENDPOINT", b"--cluster-init",
+                   b"cluster-init:", b"K3S_CLUSTER_INIT", b"--data-dir", b"data-dir:",
+                   b"K3S_DATA_DIR", b"K3S_CONFIG_FILE", b"--config ", b"--config=")
+    for name, data in result.items():
+        if name != "server/token" and any(flag in data for flag in unsupported):
+            raise ValueError("nonstandard K3s configuration requires qualification")
     return result
 
 
@@ -254,7 +262,7 @@ def r2_client():
     account = os.environ.get("R2_ACCOUNT_ID", "")
     access = os.environ.get("R2_ACCESS_KEY_ID", "")
     secret = os.environ.get("R2_SECRET_ACCESS_KEY", "")
-    if not transport.ACCOUNT.fullmatch(account) or not access or not secret:
+    if account != R2_ACCOUNT or not access or not secret:
         raise ValueError("dedicated R2 configuration required")
     import boto3
     from botocore.config import Config
@@ -285,6 +293,19 @@ def main():
                              timeout=10).stdout.decode().splitlines()[0]
         if not re.fullmatch(r"k3s version v1\.36\.1\+k3s1 \([0-9a-f]+\)", ver):
             raise ValueError("unexpected K3s version; requalify before collecting")
+        subprocess.run(["/usr/bin/systemctl", "is-active", "--quiet", "k3s"],
+                       env={"PATH": "/usr/bin:/bin"}, check=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        nodes = json.loads(subprocess.run(
+            ["/usr/local/bin/k3s", "kubectl", "--kubeconfig=/etc/rancher/k3s/k3s.yaml",
+             "get", "nodes", "-o", "json"],
+            env={"PATH": "/usr/bin:/bin"}, check=True, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, timeout=15).stdout)["items"]
+        if (len(nodes) != 1 or nodes[0]["metadata"]["name"].split(".")[0] != HOST
+                or nodes[0]["status"]["nodeInfo"]["kubeletVersion"] != "v1.36.1+k3s1"
+                or not any(c["type"] == "Ready" and c["status"] == "True"
+                           for c in nodes[0]["status"]["conditions"])):
+            raise ValueError("unexpected K3s node topology or readiness")
         state = private_dir(args.writer_state_dir)
         if private_dir(args.public_keyring).is_relative_to(state):
             raise ValueError("public keyring must be outside writer state directory")
