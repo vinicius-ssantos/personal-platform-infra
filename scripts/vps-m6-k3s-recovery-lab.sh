@@ -58,7 +58,34 @@ boot() {
     --disable=metrics-server --disable=coredns --disable-cloud-controller \
     --disable-network-policy --secrets-encryption >/dev/null
   ready "$name"
-  docker exec "$name" /bin/k3s secrets-encrypt status | grep -Fq 'Encryption Status: Enabled'
+}
+verify_ciphertext() {
+  local name="$1" dir="$tmp/check-$1"
+  mkdir -m 700 "$dir"
+  # Copy only the stopped synthetic SQLite datastore (including WAL, if any).
+  # Validate the actual stored bytes instead of relying on node status API,
+  # which failed in the agentless lab. Never print row values or token.
+  docker cp "$name:/var/lib/rancher/k3s/server/db/." "$dir/"
+  python3 - "$dir/state.db" <<'PY'
+import sqlite3
+import sys
+from pathlib import Path
+with sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True) as db:
+    if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+        raise SystemExit("FAIL_SQLITE_INTEGRITY")
+    row = db.execute(
+        "SELECT value FROM kine WHERE name LIKE ? AND deleted = 0 ORDER BY id DESC LIMIT 1",
+        ("%/secrets/default/m6-marker-secret",),
+    ).fetchone()
+    if not row or not isinstance(row[0], bytes):
+        raise SystemExit("FAIL_SYNTHETIC_SECRET_ROW_ABSENT")
+    if not row[0].startswith((b"k8s:enc:aescbc:v1:", b"k8s:enc:secretbox:v1:")):
+        raise SystemExit("FAIL_SYNTHETIC_SECRET_NOT_ENCRYPTED_AT_REST")
+    if b"synthetic-only" in row[0]:
+        raise SystemExit("FAIL_SYNTHETIC_PLAINTEXT_PRESENT")
+print("PASS_SQLITE_SECRET_ENCRYPTION_AT_REST")
+PY
+  rm -rf -- "$dir"
 }
 mkdir -m 700 "$tmp/public" "$tmp/recovery"
 gpg --homedir "$tmp/recovery" --batch --pinentry-mode loopback --passphrase '' \
@@ -77,10 +104,11 @@ docker volume create "$b" >/dev/null
 boot "$src" "$a"
 docker exec "$src" kubectl create configmap m6-marker --from-literal=proof=synthetic-restore-ok >/dev/null
 docker exec "$src" kubectl create secret generic m6-marker-secret --from-literal=proof=synthetic-only >/dev/null
-echo 'PASS_SOURCE_READY_AND_ENCRYPTION_ENABLED'
+echo 'PASS_SOURCE_READY_AND_MARKERS_CREATED'
 # Clean shutdown of synthetic source only. Read-only archive includes the
 # SQLite directory and original server token required to decrypt bootstrap data.
 docker stop -t 30 "$src" >/dev/null
+verify_ciphertext "$src"
 docker run --rm --network none --volume "$a:/source:ro" --entrypoint /bin/sh "$image" -ec \
   'test -s /source/server/db/state.db; test -s /source/server/token; tar -chf - -C /source/server db token' |
   gpg --homedir "$tmp/public" --batch --trust-model always --recipient "$fp" \
@@ -94,4 +122,6 @@ echo 'PASS_ENCRYPTED_ARCHIVE_RESTORED_TO_NEW_VOLUME'
 boot "$dst" "$b"
 [[ "$(docker exec "$dst" kubectl get configmap m6-marker -o 'jsonpath={.data.proof}')" == synthetic-restore-ok ]]
 [[ "$(docker exec "$dst" kubectl get secret m6-marker-secret -o 'jsonpath={.data.proof}')" == c3ludGhldGljLW9ubHk= ]]
+docker stop -t 30 "$dst" >/dev/null
+verify_ciphertext "$dst"
 echo 'PASS_K3S_1361_RESTORE_FRESH_SERVER_CONFIGMAP_AND_ENCRYPTED_SECRET'
