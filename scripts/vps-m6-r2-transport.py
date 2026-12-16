@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """M6 preparatory R2 ciphertext transport; does not collect production data."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import os
 from pathlib import Path
 import re
 import subprocess
+import stat
 import uuid
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -41,6 +43,37 @@ def encrypt(data, recipient, home):
 BUCKET_BUDGET_BYTES = 8_000_000_000
 MAX_LIST_PAGES = 10
 
+@contextmanager
+def writer_lock(state_dir):
+    """Serialize cooperating writers on one Linux host and one private directory.
+
+    Never unlink the lock: doing so would allow another process to lock a
+    different inode while the first writer is still active.
+    """
+    import fcntl
+    directory = os.open(state_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(directory)
+        if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise ValueError("writer state directory must be private and owned by writer")
+        fd = os.open("r2-writer.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW |
+                     os.O_NONBLOCK, 0o600, dir_fd=directory)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or info.st_mode & 0o077 or info.st_nlink != 1):
+                raise ValueError("unsafe writer lock file")
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise RuntimeError("R2 writer already active; upload refused") from exc
+            yield
+        finally:
+            os.close(fd)
+    finally:
+        os.close(directory)
+
+
 def require_upload_budget(client, bucket, size):
     """Bound writes by current whole-bucket object sizes. Fail closed on errors.
 
@@ -48,6 +81,8 @@ def require_upload_budget(client, bucket, size):
     unfinished multipart uploads, or concurrent writes by other credentials.
     Never delete existing recovery points to make room.
     """
+    if type(size) is not int or not 0 < size <= BUCKET_BUDGET_BYTES:
+        raise ValueError("invalid R2 upload size")
     used = 0
     token = None
     seen = set()
@@ -59,7 +94,12 @@ def require_upload_budget(client, bucket, size):
         truncated = page.get("IsTruncated")
         if not isinstance(truncated, bool):
             raise RuntimeError("invalid R2 inventory response")
-        for obj in page.get("Contents", []):
+        contents = page.get("Contents", [])
+        if not isinstance(contents, list):
+            raise RuntimeError("invalid R2 inventory contents")
+        for obj in contents:
+            if not isinstance(obj, dict):
+                raise RuntimeError("invalid R2 inventory object")
             value = obj.get("Size")
             if type(value) is not int or value < 0:
                 raise RuntimeError("invalid R2 object size")
@@ -101,6 +141,8 @@ def main():
     p.add_argument("--synthetic-input", required=True, type=Path)
     p.add_argument("--recipient", required=True)
     p.add_argument("--public-keyring", required=True, type=Path)
+    p.add_argument("--writer-state-dir", required=True, type=Path,
+                   help="existing private local directory shared by all cooperating writers")
     p.add_argument("--execute-synthetic-upload", action="store_true", required=True)
     args = p.parse_args()
     account = os.environ.get("R2_ACCOUNT_ID", "")
@@ -121,7 +163,8 @@ def main():
                           aws_secret_access_key=secret,
                           config=Config(signature_version="s3v4", connect_timeout=10,
                                         read_timeout=30, retries={"max_attempts": 2}))
-    key, digest = transfer(client, bucket, ciphertext)
+    with writer_lock(args.writer_state_dir):
+        key, digest = transfer(client, bucket, ciphertext)
     print("PASS R2_CIPHERTEXT_ROUNDTRIP", key, digest)
 
 if __name__ == "__main__":

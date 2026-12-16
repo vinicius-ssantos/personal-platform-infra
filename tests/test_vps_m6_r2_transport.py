@@ -1,5 +1,6 @@
 import importlib.util
 import io
+import os
 import shutil
 import subprocess
 import tempfile
@@ -92,6 +93,59 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "page limit"):
             m.transfer(c, "m6-synthetic", b"x")
         self.assertFalse(c.objects)
+
+    def test_budget_refuses_oversize_even_when_empty(self):
+        with self.assertRaises(ValueError):
+            m.require_upload_budget(Fake(), "m6-synthetic", m.BUCKET_BUDGET_BYTES + 1)
+
+    def test_invalid_contents_fails_closed(self):
+        c = Fake()
+        c.list_objects_v2 = lambda **kw: {"IsTruncated": False, "Contents": "invalid"}
+        with self.assertRaisesRegex(RuntimeError, "invalid R2 inventory contents"):
+            m.transfer(c, "m6-synthetic", b"x")
+        self.assertFalse(c.objects)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX flock required")
+    def test_writer_lock_contention_and_release(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)
+            with m.writer_lock(path):
+                inode = (path / "r2-writer.lock").stat().st_ino
+                with self.assertRaisesRegex(RuntimeError, "already active"):
+                    with m.writer_lock(path):
+                        self.fail("second writer entered")
+            with m.writer_lock(path):
+                self.assertEqual((path / "r2-writer.lock").stat().st_ino, inode)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX flock required")
+    def test_writer_lock_rejects_nonprivate_directory(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)
+            path.chmod(0o755)
+            with self.assertRaisesRegex(ValueError, "private"):
+                with m.writer_lock(path):
+                    self.fail("unsafe directory accepted")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX flock required")
+    def test_writer_lock_rejects_symlink(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)
+            target = path / "target"
+            target.write_text("unchanged")
+            (path / "r2-writer.lock").symlink_to(target)
+            with self.assertRaises(OSError):
+                with m.writer_lock(path):
+                    self.fail("symlink accepted")
+            self.assertEqual(target.read_text(), "unchanged")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX flock required")
+    def test_writer_lock_releases_on_exception(self):
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(RuntimeError, "fixture failure"):
+                with m.writer_lock(Path(root)):
+                    raise RuntimeError("fixture failure")
+            with m.writer_lock(Path(root)):
+                pass
 
     def test_invalid_fingerprint(self):
         with self.assertRaises(ValueError):
