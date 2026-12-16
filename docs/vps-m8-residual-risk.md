@@ -8,7 +8,7 @@ Laboratório Docker interno, sem publicação de portas, filesystem read-only, c
 
 ## Inventário de risco residual
 
-DB Trivy atualizada 16/12/2026 01:11 UTC, válida até 17/12/2026 01:11 UTC. Gateway e Research: 49 HIGH, zero CRITICAL, zero fixáveis. GitHub: 54 HIGH, zero CRITICAL, cinco fixáveis; PR #492 integrada 472c1e9, CI main 49822301173 SUCCESS, imagem final ainda não validada nesta evidência. As 49 ocorrências comuns representam 13 identificadores CVE distintos, não 49 CVEs independentes. Inventário baseado nos relatórios locais; não equivale a análise independente de aplicabilidade.
+DB Trivy atualizada 16/12/2026 01:11 UTC, válida até 17/12/2026 01:11 UTC. Gateway e Research: 49 HIGH, zero CRITICAL, zero fixáveis. GitHub antes da PR #492: 54 HIGH, zero CRITICAL, cinco fixáveis. PR #492 integrada 472c1e9, CI main 49822301173 e publicação 49822867539 SUCCESS. Novo manifesto linux/amd64 aeb9598257e8ccc4e0aab951134f80809e9dcce5ac464f7c962c4ae564bb6d73: scan por archive com DB vigente 49 HIGH, zero CRITICAL, zero fixáveis, relatório SHA256 fc5498b8166af3ce6dab25b3798a1a8d7e5963abbdb98d33687b5515dce348b9, exit 0. Não foram reportados os cinco findings corrigíveis anteriores; runtime smoke específico do manifesto novo ainda pendente. As 49 ocorrências comuns representam 13 identificadores CVE distintos, não 49 CVEs independentes. Inventário baseado nos relatórios locais; não equivale a análise independente de aplicabilidade.
 
 | Família | Identificadores CVE reportados | Ocorrências por imagem | Hipótese de exposição e controle a comprovar |
 |---|---|---:|---|
