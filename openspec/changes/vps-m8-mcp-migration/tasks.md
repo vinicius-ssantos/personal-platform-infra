@@ -9,7 +9,7 @@
 - [x] Remediar os findings HIGH com imagens Alpine publicadas e revalidar os três digests com Trivy (0 HIGH/0 CRITICAL).
 - [x] Coletar OCI index/manifest/attestation/SBOM/provenance e preparar statements in-toto com hashes conferidos para os três releases.
 - [x] Assinar e verificar statements ECDSA P-256 dos três artefatos contra o signer público pinado.
-- [ ] Revalidar autenticação Research implementada em PR #15.
+- [x] Revalidar autenticação Research no digest linux/amd64 assinado em runtime HTTP isolado: sem bearer/errado 401, bearer sintético válido inicializa e lista as quatro ferramentas.
 - [x] Construir prévia inerte seletiva e executar 12 controles offline positivos/negativos.
 - [x] Validar declarativamente UID/GID não-root, seccomp, filesystem read-only, limites e políticas negativas da prévia; 22 testes e server dry-run sem persistência.
 - [ ] Qualificar identidade e políticas negativas em runtime; desenhar e comprovar egress controlado para GitHub API.
