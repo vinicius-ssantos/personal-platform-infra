@@ -112,3 +112,11 @@ Chamada real read-only `repo-research.list_files` para `vinicius-ssantos/persona
 O teste `github.issue_list` via upstream GitHub MCP para `vinicius-ssantos/personal-platform-infra` foi bloqueado pela política de allowlist (“Repository not allowed”). Assim, disponibilidade do upstream GitHub não equivale a autorização de leitura desse repositório. Nenhuma allowlist ou segredo foi alterado.
 
 Esta evidência fecha apenas o teste local de conexão OAuth do cliente e chamadas read-only pelo Repo Research. Não comprova OAuth/issuer da VPS, chamada permitida pelo GitHub MCP, chamadas privadas de escrita, egress por domínio, capacidade sustentada ou recuperação/rollback. M8 continua `NO-GO`.
+
+### Readback VPS somente leitura — 17/12/2026 20:15 UTC
+
+SSH pelo Tailscale (`deploy@100.70.103.115`, identidade já provisionada, `HostKeyAlias=187.127.1.80`, `StrictHostKeyChecking=yes`) confirmou o nó `srv2278915` em `Ready`, K3s `v1.36.1+k3s1`. `kubectl top nodes`: 102m CPU (2%) e 1081Mi memória (6%). O namespace `mcp` continua sem Pods, Deployments, StatefulSets, Jobs, CronJobs, HPAs ou Services; sua quota está sem uso, com requests CPU 100m/memória 1Gi e limits CPU 200m/memória 2Gi. As duas NetworkPolicies de `mcp` declaram somente `Ingress`; `kubectl get ingress -A` não encontrou ingress publicado.
+
+O resumo atual das quotas permanece consistente com a leitura anterior: limites CPU usados em `data=700m`, `edge=200m`, `edge-connector=100m`, `monitoring=700m` (1.700m agregados); requests CPU usados `300m`, `75m`, `50m`, `125m` nesses mesmos namespaces. `data` permanece em 12Gi/12Gi de storage e 2/2 PVCs. O consumo pontual baixo do nó não qualifica capacidade sustentada dos serviços. Não houve alteração de workload, quota, NetworkPolicy, Ingress ou rota.
+
+Este readback confirma que o candidato não está ativo na VPS e que o ambiente continua sem controle de egress por domínio. O caminho seguro para executar os gates de upstream real, egress e carga sustentada ainda depende de provisionar uma saída controlada e orçamento de recursos compatível; não se deve aplicar o perfil de onda 1 na quota MCP atual. Recuperação e rollback continuam sem ensaio runtime documentado. M8 permanece `NO-GO`.
