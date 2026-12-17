@@ -4,7 +4,7 @@ O CLI `scripts/vps-m6-backup-cycle.py` reutiliza os coletores PostgreSQL/K3s e o
 
 ## Funcionamento e recuperação
 
-- Janela planejada de captura/GET: 12h desde a última verificação, com execução horária proposta, para reservar folga ao RPO alvo de 24h. Ainda não é RPO comprovado.
+- Janela planejada de captura/GET: 12h desde a publicação do ciphertext (a transferência tardia não renova a idade do ponto), com execução horária proposta, para reservar folga ao RPO alvo de 24h. Ainda não é RPO comprovado.
 - Journal atômico e lock cooperativo em diretório separado; cada coletor/transferência também utiliza a trava do escritor. PostgreSQL e K3s são executados sequencialmente.
 - A tentativa é contabilizada *antes* da captura; após interrupção, a presença de exatamente um arquivo novo em relação ao inventário do journal permite retomar o mesmo ponto. Ambiguidade, symlink e hash divergente são recusados. Falha de transporte mantém o ciphertext e a chave imutável para reconciliação.
 - Máximo de 3 tentativas por ciclo/ativo; falha de um ativo não impede o outro. Após bloqueio, investigar e reconciliar o journal e o objeto exato antes de uma nova tentativa autorizada. Não apagar journal para forçar sucesso.

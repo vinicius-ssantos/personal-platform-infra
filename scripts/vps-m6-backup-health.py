@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Read-only, fail-closed health probe for recurring M6 backup journal."""
 import argparse
-from datetime import datetime, timezone
 import importlib.util
 import json
 import math
@@ -32,14 +31,8 @@ def assess_asset(asset, entry, now):
     if status != "verified":
         return "invalid"
     file = entry.get("file")
-    if not isinstance(file, str):
-        return "invalid"
-    match = re.fullmatch(asset + r"-(\d{8}T\d{6}Z)-[0-9a-f]{32}\.tar\.gpg", file)
-    if not match:
-        return "invalid"
     try:
-        published = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(
-            tzinfo=timezone.utc).timestamp()
+        published = cycle.publication_epoch(asset, file)
     except ValueError:
         return "invalid"
     verified = entry.get("verified_at")
