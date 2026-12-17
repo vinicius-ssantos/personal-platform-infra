@@ -102,3 +102,13 @@ Consultas somente leitura `gateway.status` e `gateway.upstream_capabilities` pel
 ### Diagnóstico da integração local — 17/12/2026 19:21 UTC
 
 Docker Compose local: Gateway Blue `healthz=200`, `readyz=200`; Repo Research segue `Restarting`. O proxy Caddy está ativo; o proxy de despertar escuta somente em `127.0.0.1:8788`. Discovery OAuth diretamente no Blue respondeu 200 com JSON e PKCE S256. A URL pública devolveu o aviso intersticial do ngrok; ao ignorá-lo somente para diagnóstico, a rota retornou 503 HTML do proxy local. O pedido ChatGPT `gateway.status` e a leitura de capacidades continuam em `-32603`. Uma tentativa de reiniciar o processo local do proxy foi rejeitada pela revisão automática da sessão (sem motivo detalhado); não houve reinício nem mudança de processo nessa tentativa. Este resultado não prova OAuth funcional nem disponibilidade dos upstreams. Próximo diagnóstico deve corrigir o serviço Repo Research usando a validação local de ambiente sem exibir `.env`, então repetir discovery público e chamadas read-only; não trocar a rota ativa.
+
+### Revalidação da conexão Primary pelo Gateway — 17/12/2026 20:11 UTC
+
+Pela conexão ChatGPT `Primary`, `gateway.status` respondeu com `status=ready`, `environment=local`, versão `0.46.3` e 69 ferramentas. `gateway.upstream_capabilities` indicou GitHub e Repo Research `available`; Workspace estava `unreachable`. O readback identifica o gateway local e não a VPS.
+
+Chamada real read-only `repo-research.list_files` para `vinicius-ssantos/personal-platform-infra`, `path=docs`, retornou a listagem de `main`. A mesma ferramenta para `octocat/Hello-World` respondeu `permission_denied` por repositório fora da allowlist. Resultado: integração ChatGPT → Gateway local → Repo Research → leitura autorizada do GitHub e negação fora da allowlist passaram neste teste.
+
+O teste `github.issue_list` via upstream GitHub MCP para `vinicius-ssantos/personal-platform-infra` foi bloqueado pela política de allowlist (“Repository not allowed”). Assim, disponibilidade do upstream GitHub não equivale a autorização de leitura desse repositório. Nenhuma allowlist ou segredo foi alterado.
+
+Esta evidência fecha apenas o teste local de conexão OAuth do cliente e chamadas read-only pelo Repo Research. Não comprova OAuth/issuer da VPS, chamada permitida pelo GitHub MCP, chamadas privadas de escrita, egress por domínio, capacidade sustentada ou recuperação/rollback. M8 continua `NO-GO`.
