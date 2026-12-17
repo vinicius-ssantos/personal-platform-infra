@@ -1,5 +1,7 @@
 # M7 — Deploy e GitOps (preparação independente)
 
+> Estado de 17/12/2026: a qualificação real da fixture na VPS passou e os recursos temporários foram removidos com quota restaurada. Consulte [`vps-m7-live-acceptance.md`](vps-m7-live-acceptance.md) para resultados, medições, limite de runner CI e decisão de Argo CD. As seções abaixo registram a preparação/histórico e não substituem a evidência real mais recente.
+
 Dependência formal: M6 qualificada. A fase de preparação não autoriza promoção real. O workflow legado aplicava todo o overlay em push na main usando VPS_KUBECONFIG; a listagem de secrets do repositório não contém esse nome. Sucesso histórico do workflow não comprova deploy. A partir desta change, workflow de mesmo nome é somente inventário, sem segredo e sem conexão Kubernetes. Não configurar kubeconfig administrativo em GitHub Actions.
 
 ## Contrato proposto

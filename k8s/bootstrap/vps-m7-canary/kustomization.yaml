@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - quota.yaml
+  - rbac.yaml
+  - networkpolicy.yaml
+  - workloads.yaml
+configMapGenerator:
+  - name: approved-images
+    namespace: m7-canary
+    files:
+      - approved-images.json
+generatorOptions:
+  disableNameSuffixHash: true
