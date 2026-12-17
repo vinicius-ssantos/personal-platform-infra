@@ -1,0 +1,6 @@
+[Unit]
+Description=Emit local critical event for VPS M6 backup failure
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger --priority daemon.crit --tag vps-m6-backup M6 backup or freshness check failed; inspect the systemd journal and /var/lib/vps-m6/journal
