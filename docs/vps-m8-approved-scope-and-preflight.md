@@ -38,6 +38,16 @@ Depois do bloqueio inicial de socket do processo, o acesso SSH foi concluído ex
 
 Com snapshot atual, o planner gerou seis patches CAS para redistribuição hipotética de quota (mcp limits CPU 200m → 1000m, total do cluster preservado em 3000m/9216Mi). Todos os seis `kubectl patch --type=json --dry-run=server` passaram. Resultado do planner: `applied=false`, `promotion_allowed=false`; nenhum patch foi persistido. O perfil das duas réplicas da onda 1 é 700m de CPU limits; o orçamento final dos três serviços é 1000m. O plano não qualifica carga sustentada nem autoriza aplicação.
 
+### Canário runtime controlado — 17/12/2026 19:05 UTC
+
+Com autorização operacional explícita, executei temporariamente apenas `github-unified-mcp` e `repo-research-sidecar` no namespace MCP, usando os digests assinados, credenciais sintéticas aleatórias, SA sem token automático e NetworkPolicy de egress deny-all seletiva aos pods do canário. Nenhuma rota, Secret real ou PVC foi criado/alterado. O primeiro pod Research não iniciou porque a allowlist sintética não era JSON válido; corrigi o overlay temporário para `["m8-fixture/allowed"]` como JSON e o rollout seguinte ficou Ready. A correção foi apenas para a fixture e não provisiona allowlist de produção.
+
+Probe executado dentro de cada container: sem bearer, `tools/list` retornou HTTP 401; com o bearer sintético vindo do Secret, HTTP 200 e JSON-RPC sem erro, com 172 ferramentas no GitHub MCP e 4 no Research. Um teste TCP de saída para `1.1.1.1:443` não estabeleceu conexão (`connect_ex=111`), resultado inconclusivo para controle por domínio; não houve requisição a GitHub nem avaliação de allowlist de egress. Portanto, este ensaio demonstra inicialização e contrato básico de autenticação/listagem com tokens sintéticos, não upstream real, egress controlado, OAuth ou chamadas privadas autorizadas/negadas.
+
+Após o ensaio, apaguei Deployments, Services, ConfigMap, Secrets sintéticos, SA, NetworkPolicy e arquivo temporário do VPS; `mcp` voltou a zero pods/uso de quota. As seis quotas alteradas temporariamente foram restauradas ao snapshot original com JSON Patch CAS (UID, resourceVersion e valor antigo testados em cada patch) e readback direto confirmou os valores anteriores: BFF CPU requests/limits 100m/200m; data limits 1 CPU; edge 350m; MCP limits 200m; monitoring limits 1 CPU; VOS CPU requests/limits 50m/100m. Nenhuma quota mudou permanentemente. O ensaio foi pontual, sem carga concorrente sustentada, recuperação ou rollback de serviço.
+
+**Gates após o canário:** autenticação sintética básica passou; imagens assinadas verificadas e prévia offline continuam aprovadas. Permanecem pendentes OAuth/issuer real e upstreams reais autorizados, egress controlado por domínio, chamadas privadas permitidas/negadas, capacidade sustentada com margem, recuperação e rollback/continuidade. M8 segue `NO-GO`; não ativar workloads nem trocar rota.
+
 A política atual de `mcp` só controla ingresso; egress externo continua aberto por padrão. A NetworkPolicy `preview-deny-all` impede também egress e, portanto, o candidato não alcança a API do GitHub. Não existe proxy de saída controlado no `edge-connector`; essa solução precisa ser projetada e qualificada antes de ativar os MCPs.
 
 ## Digests reconciliados
