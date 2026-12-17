@@ -1,0 +1,11 @@
+[Unit]
+Description=Check VPS M6 recovery point health hourly
+
+[Timer]
+OnCalendar=*-*-* *:30:00
+AccuracySec=1s
+Persistent=true
+Unit=vps-m6-backup-health.service
+
+[Install]
+WantedBy=timers.target

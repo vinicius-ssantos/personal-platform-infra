@@ -1,0 +1,12 @@
+[Unit]
+Description=Run VPS M6 encrypted backup cycle hourly
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5m
+AccuracySec=1s
+Persistent=true
+Unit=vps-m6-backup-cycle.service
+
+[Install]
+WantedBy=timers.target

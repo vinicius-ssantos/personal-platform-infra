@@ -1,0 +1,29 @@
+[Unit]
+Description=Encrypted VPS M6 backup cycle to R2
+Wants=network-online.target
+After=network-online.target k3s.service
+OnFailure=vps-m6-backup-failure.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+EnvironmentFile=/etc/vps-m6/r2.env
+ExecStart=/opt/vps-m6/venv/bin/python /etc/vps-m6/scripts/vps-m6-backup-cycle.py --execute-live-cycle --writer-state-dir /var/lib/vps-m6/writer --journal-dir /var/lib/vps-m6/journal --public-keyring /etc/vps-m6/keyring --recipient 8B7504783D49E6F8B8779A2A35B469F7EAE3226D
+TimeoutStartSec=3600
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=2G
+CPUQuota=200%
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+NoNewPrivileges=true
+LockPersonality=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/vps-m6/writer /var/lib/vps-m6/journal /etc/vps-m6/keyring

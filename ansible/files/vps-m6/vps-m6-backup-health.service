@@ -1,0 +1,22 @@
+[Unit]
+Description=Check VPS M6 backup freshness and R2 verification
+After=vps-m6-backup-cycle.service
+OnFailure=vps-m6-backup-failure.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/opt/vps-m6/venv/bin/python /etc/vps-m6/scripts/vps-m6-backup-health.py --journal-dir /var/lib/vps-m6/journal
+TimeoutStartSec=30
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+NoNewPrivileges=true
+LockPersonality=true
+RestrictSUIDSGID=true
