@@ -1,4 +1,5 @@
 import importlib.util
+from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,6 +8,9 @@ spec = importlib.util.spec_from_file_location("cycle", Path(__file__).parents[1]
     "scripts/vps-m6-backup-cycle.py")
 cycle = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cycle)
+
+
+PUBLISHED = datetime(2026, 12, 16, 18, tzinfo=timezone.utc).timestamp()
 
 
 class TestCycle(unittest.TestCase):
@@ -40,7 +44,7 @@ class TestCycle(unittest.TestCase):
 
     def run_asset(self, asset="postgres"):
         return cycle.run_asset(asset, self.state, self.journal, self.writer,
-            self.capture, self.upload, lambda: 100000)
+            self.capture, self.upload, lambda: PUBLISHED + 10)
 
     def test_success_and_not_due(self):
         self.assertEqual(self.run_asset(), "verified")
@@ -93,6 +97,42 @@ class TestCycle(unittest.TestCase):
         self.assertEqual(self.run_asset(), "failed")
         self.assertEqual(self.uploads, 0)
 
+
+    def test_delayed_get_does_not_reset_capture_due(self):
+        # Successful transfer from a 13h-old point must not postpone next capture.
+        self.fail = True
+        self.assertEqual(self.run_asset(), "failed")
+        self.fail = False
+        later = PUBLISHED + 13 * 3600
+        self.assertEqual(cycle.run_asset("postgres", self.state, self.journal, self.writer,
+            self.capture, self.upload, lambda: later), "verified")
+        self.assertEqual(self.captures, 1)
+
+        def fresh_capture(asset):
+            self.captures += 1
+            stamp = datetime.fromtimestamp(later, timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            p = self.writer / (asset + "-" + stamp + "-" + "b" * 32 + ".tar.gpg")
+            p.write_bytes(b"new synthetic ciphertext")
+            p.chmod(0o600)
+
+        self.assertEqual(cycle.run_asset("postgres", self.state, self.journal, self.writer,
+            fresh_capture, self.upload, lambda: later), "verified")
+        self.assertEqual(self.captures, 2)
+        self.assertEqual(cycle.run_asset("postgres", self.state, self.journal, self.writer,
+            fresh_capture, self.upload, lambda: later), "not_due")
+
+    def test_invalid_verified_clock_does_not_block_other_asset(self):
+        self.assertEqual(self.run_asset(), "verified")
+        self.state["assets"]["postgres"]["verified_at"] = PUBLISHED - 1
+        self.assertEqual(self.run_asset(), "invalid")
+        self.assertEqual(self.run_asset("k3s"), "verified")
+
+    def test_future_publication_no_upload(self):
+        self.state["assets"]["postgres"] = {"status": "capturing", "baseline": [], "attempts": 1}
+        self.write("postgres")
+        self.assertEqual(cycle.run_asset("postgres", self.state, self.journal, self.writer,
+            self.capture, self.upload, lambda: PUBLISHED - 1), "failed")
+        self.assertEqual(self.uploads, 0)
 
 if __name__ == "__main__":
     unittest.main()

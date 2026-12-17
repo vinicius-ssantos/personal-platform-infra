@@ -3,6 +3,7 @@
 import argparse
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -100,16 +101,35 @@ def capture(asset, directory, keyring, recipient):
             raise
 
 
+def publication_epoch(asset, name):
+    if asset not in ASSETS or not isinstance(name, str):
+        raise ValueError("invalid publication identity")
+    match = re.fullmatch(asset + r"-(\d{8}T\d{6}Z)-[0-9a-f]{32}\.tar\.gpg", name)
+    if not match:
+        raise ValueError("invalid publication name")
+    return datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(
+        tzinfo=timezone.utc).timestamp()
+
+
 def run_asset(asset, state, journal, directory, do_capture, do_upload, now=utc):
     entries = state["assets"]
     entry = entries.get(asset, {})
+    if not isinstance(entry, dict):
+        return "invalid"
     if entry.get("status") == "verified":
-        age = now() - entry["verified_at"]
-        if age < 0:
-            raise ValueError("clock moved backwards")
-        if age < INTERVAL:
+        try:
+            published = publication_epoch(asset, entry.get("file"))
+            verified = entry.get("verified_at")
+            current = now()
+            if (type(verified) not in (int, float) or not math.isfinite(verified)
+                    or not math.isfinite(current) or not published <= verified <= current):
+                return "invalid"
+        except (ValueError, OverflowError, TypeError):
+            return "invalid"
+        # External verification does not refresh the age of the data point.
+        if current - published < INTERVAL:
             return "not_due"
-        entry = {"last_verified_at": entry["verified_at"]}
+        entry = {"last_verified_at": verified}
     if "status" not in entry:
         entry.update(status="capturing", baseline=sorted(names(directory, asset)),
                      attempts=0)
@@ -136,6 +156,9 @@ def run_asset(asset, state, journal, directory, do_capture, do_upload, now=utc):
             save(journal, state)
         if entry["status"] != "pending_upload":
             raise ValueError("invalid phase")
+        published = publication_epoch(asset, entry["file"])
+        if published > now():
+            raise ValueError("publication is in the future")
         data = artifact(directory, entry["file"], asset)
         if common.digest(data) != entry["sha256"]:
             raise ValueError("ciphertext hash mismatch")
@@ -145,7 +168,10 @@ def run_asset(asset, state, journal, directory, do_capture, do_upload, now=utc):
         if (evidence["object"] != key or evidence["sha256"] != entry["sha256"]
                 or evidence["bytes"] != len(data)):
             raise RuntimeError("invalid transfer evidence")
-        entry.update(status="verified", verified_at=now(), evidence=evidence)
+        verified = now()
+        if not math.isfinite(verified) or verified < published:
+            raise ValueError("verification clock inconsistent")
+        entry.update(status="verified", verified_at=verified, evidence=evidence)
         entry.pop("baseline", None)
         entry.pop("error", None)
         save(journal, state)
