@@ -5,6 +5,13 @@ metadata:
   namespace: m7-canary
 automountServiceAccountToken: false
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: m7-admission
+  namespace: m7-canary
+automountServiceAccountToken: false
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
