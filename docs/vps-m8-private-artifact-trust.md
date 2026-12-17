@@ -4,30 +4,33 @@
 
 Os três repositórios são privados (readback gh repo view). O endpoint GitHub attestation retornou 404 anteriormente; a API user não informou o plano. Conforme https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations, GitHub Free/Pro/Team disponibilizam attestations apenas em repositórios públicos; privados exigem Enterprise Cloud. Não atribuir definitivamente o erro ao plano: os publishers atuais geram SBOM/provenance BuildKit, não GitHub artifact attestations.
 
-Sigstore público usa log de transparência publicamente consultável (https://docs.sigstore.dev/about/threat-model/); não divulgar nomes/identidades de projetos privados sem autorização. Cosign com chave autogerenciada é alternativa padrão (https://docs.sigstore.dev/cosign/key_management/signing_with_self-managed_keys/); exige custódia, rotação e distribuição independente de confiança. Não contratar plano, tornar repositórios públicos, criar chaves permanentes no workspace ou desabilitar verificação de transparência em fluxo keyless.
+Sigstore público usa log de transparência publicamente consultável (https://docs.sigstore.dev/about/threat-model/); não divulgar nomes/identidades de projetos privados sem autorização. Cosign com chave autogerenciada é alternativa padrão (https://docs.sigstore.dev/cosign/key_management/signing_with_self-managed_keys/); exige custódia, rotação e distribuição independente de confiança. Não contratar plano, tornar repositórios públicos, exportar material privado para o workspace ou desabilitar verificação de transparência em fluxo keyless.
 
 ## Gate implementado
 
-scripts/verify-vps-m8-artifact-trust.py verifica declaração in-toto v1 de release privada com assinatura Ed25519 destacada usando OpenSSL. É um gate de aprovação por signatário confiável, não uma assinatura nativa Cosign, nem prova automática de identidade do builder ou de nível SLSA.
+scripts/verify-vps-m8-artifact-trust.py verifica declaração in-toto v1 de release privada com assinatura destacada Ed25519 ou ECDSA P-256 usando OpenSSL. O algoritmo, chave pública e coordenadas esperadas são política externa; nunca derivá-los do bundle candidato. É aprovação de release por signatário confiável, não assinatura nativa Cosign nem prova automática da identidade do builder ou do nível SLSA.
 
-A política externa fornece repositório, commit exato, workflow, digest do índice e fingerprint SHA256 do SPKI DER de chave pública Ed25519. Esses valores não podem vir do bundle candidato. O statement assinado vincula índice, manifesto linux/amd64, attestation manifest, SBOM SPDX e proveniência SLSA v1. Os bytes OCI originais devem ser preservados; não reformatar JSON para verificar digest. O gate confirma assinatura, hashes, relações de descritores, plataforma, sujeitos e tipos de predicates. Não aceita duplicatas JSON, chave não confiável, manifesto/tipo/sujeito divergente. Não valida automaticamente a semântica completa do conteúdo SPDX/SLSA ou a identidade real do processo que gerou os dados.
+A política externa fornece algoritmo do signer, repositório, commit exato, workflow, digest do índice e fingerprint SHA256 do SPKI DER da chave pública. Esses valores não podem vir do bundle candidato. O statement assinado vincula índice, manifesto linux/amd64, attestation manifest, SBOM SPDX e proveniência SLSA v1. Os bytes OCI originais devem ser preservados; não reformatar JSON para verificar digest. O gate confirma assinatura, hashes, relações de descritores, plataforma, sujeitos e tipos de predicates. Não aceita duplicatas JSON, chave não confiável, manifesto/tipo/sujeito divergente. Não valida automaticamente a semântica completa do conteúdo SPDX/SLSA ou a identidade real do processo que gerou os dados.
 
 Exemplo de invocação, com caminhos e política explicitamente fornecidos pelo operador:
 ```sh
 python3 scripts/verify-vps-m8-artifact-trust.py \
   --repository OWNER/REPO --source-sha EXPECTED_COMMIT_40_HEX \
   --workflow .github/workflows/release.yml \
+  --signer-algorithm ecdsa-p256 \
   --index-sha EXPECTED_INDEX_64_HEX --signer-sha256 TRUSTED_SPKI_64_HEX \
   --statement release.json --signature release.sig --public-key trusted.pub \
   --index index.json --manifest manifest.json --attestation attestation.json \
   --sbom sbom.json --provenance provenance.json
 ```
 
-15 testes com chaves descartáveis Ed25519 passaram no ambiente Linux local, sem segredos reais. Adicionados aos dois caminhos de CI scaffold. Não existe chave de produção gerada, assinatura de artefatos reais ou integração automática de promoção. O gate ainda não substitui o gate atual de migração.
+17 testes com chaves descartáveis Ed25519/ECDSA P-256 passaram localmente, sem usar a chave de produção. A chave operacional M8 foi criada no certificado `CurrentUser\My` do Windows como ECDSA P-256 não exportável. Thumbprint: `514a83a173cedc89eb88c05ee969e1f69f646590`; fingerprint SPKI SHA256: `72b7fab0af2252c88f1719640e088014aa58a554e8c69df20d882a4671005f0e`; expiração: `2028-12-17`. A chave pública versionada está em `security/m8-offline-signer.pem`. O arquivo local `%LOCALAPPDATA%\PlatformVpsOperations\m8-signing\.env` contém somente store, thumbprint, algoritmo e fingerprint; chave privada não exportada nem guardada em `.env`/Git.
+
+O helper `scripts/sign-vps-m8-release.ps1` exige thumbprint, fingerprint confiável e SHA256 exato do statement confirmado pelo operador antes de assinar. A revisão automática desta sessão bloqueou a execução do helper com a chave privada, então a ligação Windows CNG → assinatura ainda não foi qualificada nesta sessão. Nenhum statement real foi assinado; não tratar o signer como aprovado para promoção até essa prova passar.
 
 ## Condições antes de ativação
 
-- Designar autoridade de assinatura independente do publisher e material de confiança controlado fora do bundle, com custódia e recuperação verificáveis; nunca usar chave do teste em produção.
+- Testar o helper com a chave do certificado local em declaração sintética e verificar a assinatura via OpenSSL; definir processo de rotação/revogação e recuperação antes do primeiro uso de produção.
 - Qualificar a identidade e isolamento do builder e o vínculo entre run aprovado, commit, workflow, índice e evidências; a autoridade não deve assinar apenas porque recebeu uma declaração do publisher.
 - Preferir assinatura OCI/attestation padronizada Cosign com chave protegida por autoridade existente, se disponível e compatível com a privacidade/orçamento. Validar chave, rotação, revogação e ausência de vazamento para log público. Não afirmar que assinatura de aprovação equivale a assinatura do builder.
 - Exigir verificação em cada promoção, incluindo rejeição de manifesto não autorizado e rollback apenas a digest ainda qualificado; ausência de material confiável deve bloquear promoção.

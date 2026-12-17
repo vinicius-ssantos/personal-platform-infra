@@ -1,5 +1,8 @@
 # M8 — Registro de risco residual e capacidade (16/12/2026)
 
+> Registro histórico de 16/12/2026. As contagens Debian abaixo foram substituídas em 17/12 pelas imagens Alpine pinadas e publicadas; consulte [M8 escopo/preflight](vps-m8-approved-scope-and-preflight.md) para os digests/scan atuais.
+
+
 ## Evidência de integração privada
 
 Laboratório Docker interno, sem publicação de portas, filesystem read-only, cap-drop ALL, no-new-privileges, limites de memória/CPU e credenciais sintéticas. Gateway v0.51.3 manifesto amd64 1543e5fd17838b02448ab7f5a41131c65493dea98cf5f8220896c4cf58d43354 e Research manifesto 6ed17477f99976670bc7981e06bed13bbf8b887958dc004b70c399ddba893f4f. O cliente upstream real do Gateway chamou o servidor HTTP real do Research; provedor REST GitHub simulado.

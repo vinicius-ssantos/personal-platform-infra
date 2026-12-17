@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a private, detached Ed25519 release statement against pinned OCI evidence.
+"""Verify a private, detached release statement against pinned OCI evidence.
 
 The public key and expected release coordinates MUST originate from independent
 operator-controlled policy, not from the candidate bundle. No network or signing.
@@ -17,6 +17,9 @@ PREDICATE = "https://personal-platform.invalid/attestations/mcp-release/v1"
 SLSA = "https://slsa.dev/provenance/v1"
 SPDX = "https://spdx.dev/Document"
 ED25519_SPKI = bytes.fromhex("302a300506032b6570032100")
+ECDSA_P256_SPKI = bytes.fromhex(
+    "3059301306072a8648ce3d020106082a8648ce3d03010703420004"
+)
 MAX_JSON = 32 * 1024 * 1024
 
 
@@ -61,8 +64,12 @@ def openssl(args):
     return proc.stdout
 
 
-def verify_signature(raw, signature, key, expected_fingerprint):
-    require(len(signature) == 64, "expected detached Ed25519 signature")
+def verify_signature(raw, signature, key, expected_fingerprint, algorithm):
+    require(algorithm in {"ed25519", "ecdsa-p256"}, "unsupported signing algorithm")
+    if algorithm == "ed25519":
+        require(len(signature) == 64, "expected detached Ed25519 signature")
+    else:
+        require(8 <= len(signature) <= 72, "expected detached ECDSA-P256 signature")
     # Verify only copies of bytes already checked, avoiding a path substitution
     # between the fingerprint check and signature validation.
     with tempfile.TemporaryDirectory() as tmp:
@@ -71,10 +78,20 @@ def verify_signature(raw, signature, key, expected_fingerprint):
         (d / "statement.json").write_bytes(raw)
         (d / "signature").write_bytes(signature)
         der = openssl(["pkey", "-pubin", "-in", str(d / "key.pem"), "-outform", "DER"])
-        require(len(der) == 44 and der.startswith(ED25519_SPKI), "expected Ed25519 public key")
+        if algorithm == "ed25519":
+            require(len(der) == 44 and der.startswith(ED25519_SPKI),
+                    "expected Ed25519 public key")
+        else:
+            require(len(der) == 91 and der.startswith(ECDSA_P256_SPKI),
+                    "expected ECDSA P-256 public key")
         require(sha(der) == expected_fingerprint, "untrusted signing key")
-        openssl(["pkeyutl", "-verify", "-pubin", "-inkey", str(d / "key.pem"),
-                 "-rawin", "-in", str(d / "statement.json"), "-sigfile", str(d / "signature")])
+        if algorithm == "ed25519":
+            openssl(["pkeyutl", "-verify", "-pubin", "-inkey", str(d / "key.pem"),
+                     "-rawin", "-in", str(d / "statement.json"),
+                     "-sigfile", str(d / "signature")])
+        else:
+            openssl(["dgst", "-sha256", "-verify", str(d / "key.pem"),
+                     "-signature", str(d / "signature"), str(d / "statement.json")])
 
 
 def descriptor(items, digest, message):
@@ -92,8 +109,9 @@ def verify(args):
     require(args.workflow.startswith(".github/workflows/") and args.workflow.endswith(".yml"),
             "invalid trusted workflow")
     statement = bounded(args.statement, 65536)
-    verify_signature(statement, bounded(args.signature, 64),
-                     bounded(args.public_key, 4096), args.signer_sha256)
+    verify_signature(statement, bounded(args.signature, 128),
+                     bounded(args.public_key, 4096), args.signer_sha256,
+                     args.signer_algorithm)
     stmt = document(statement)
     raw = {name: bounded(getattr(args, name)) for name in
            ("index", "manifest", "attestation", "sbom", "provenance")}
@@ -141,11 +159,13 @@ def verify(args):
         require(isinstance(evidence.get("predicate"), dict), "missing evidence predicate")
     return {"verified": True, "repository": args.repository, "source_commit": args.source_sha,
             "index_sha256": digests["index"], "manifest_sha256": digests["manifest"],
-            "signer_sha256": args.signer_sha256}
+            "signer_sha256": args.signer_sha256, "signer_algorithm": args.signer_algorithm}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--signer-algorithm", choices=("ed25519", "ecdsa-p256"),
+                        default="ed25519")
     for name in ("repository", "source-sha", "index-sha", "workflow", "signer-sha256",
                  "statement", "signature", "public-key", "index", "manifest",
                  "attestation", "sbom", "provenance"):

@@ -23,7 +23,8 @@ class ArtifactTrustTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.args = SimpleNamespace(repository="fixture/project", source_sha="a" * 40,
-                                    workflow=".github/workflows/release.yml")
+                                    workflow=".github/workflows/release.yml",
+                                    signer_algorithm="ed25519")
         self.private = self.root / "fixture-private.pem"
         self.args.public_key = self.root / "fixture-public.pem"
         self.args.signature = self.root / "signature"
@@ -89,6 +90,26 @@ class ArtifactTrustTests(unittest.TestCase):
 
     def test_valid_signed_evidence(self):
         self.assertTrue(trust.verify(self.args)["verified"])
+
+    def test_valid_ecdsa_p256_signed_evidence(self):
+        private = self.root / "fixture-ecdsa-private.pem"
+        public = self.root / "fixture-ecdsa-public.pem"
+        self.command("genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256",
+                     "-out", private)
+        self.command("pkey", "-in", private, "-pubout", "-out", public)
+        self.args.public_key = public
+        self.args.signer_algorithm = "ecdsa-p256"
+        der = self.command("pkey", "-pubin", "-in", public, "-outform", "DER")
+        self.args.signer_sha256 = trust.sha(der)
+        self.command("dgst", "-sha256", "-sign", private, "-out", self.args.signature,
+                     self.args.statement)
+        result = trust.verify(self.args)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["signer_algorithm"], "ecdsa-p256")
+
+    def test_ed25519_key_is_rejected_when_policy_selects_ecdsa(self):
+        self.args.signer_algorithm = "ecdsa-p256"
+        self.deny()
 
     def test_mutated_signature(self):
         raw = self.args.signature.read_bytes()

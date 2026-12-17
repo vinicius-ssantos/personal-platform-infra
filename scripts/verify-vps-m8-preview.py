@@ -6,8 +6,8 @@ import yaml
 NS = "m8-wave1-preview"
 SERVICES = {"github-unified-mcp", "repo-research-sidecar"}
 IMAGES = {
-    "github-unified-mcp": "ghcr.io/vinicius-ssantos/github-unified-mcp@sha256:aeb9598257e8ccc4e0aab951134f80809e9dcce5ac464f7c962c4ae564bb6d73",
-    "repo-research-sidecar": "ghcr.io/vinicius-ssantos/repo-research-mcp@sha256:6ed17477f99976670bc7981e06bed13bbf8b887958dc004b70c399ddba893f4f",
+    "github-unified-mcp": "ghcr.io/vinicius-ssantos/github-unified-mcp@sha256:646a36ce3922de5ea10d97e26f9aee12076f160b39ebdde6aa4ef91661b6a3fb",
+    "repo-research-sidecar": "ghcr.io/vinicius-ssantos/repo-research-mcp@sha256:1cd0841f1b67d38efa1fa61e7a4679d2e6fe035fca3bf88e79d05c61e14f22fc",
 }
 CPU_LIMITS = {"github-unified-mcp": "400m", "repo-research-sidecar": "300m"}
 TMP = [{"name": "runtime-tmp", "emptyDir": {"medium": "Memory", "sizeLimit": "64Mi"}}]
