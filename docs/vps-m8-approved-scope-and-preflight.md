@@ -111,7 +111,7 @@ Chamada real read-only `repo-research.list_files` para `vinicius-ssantos/persona
 
 O teste `github.issue_list` via upstream GitHub MCP para `vinicius-ssantos/personal-platform-infra` foi bloqueado pela política de allowlist (“Repository not allowed”). Assim, disponibilidade do upstream GitHub não equivale a autorização de leitura desse repositório. Nenhuma allowlist ou segredo foi alterado.
 
-Esta evidência fecha apenas o teste local de conexão OAuth do cliente e chamadas read-only pelo Repo Research. Não comprova OAuth/issuer da VPS, chamada permitida pelo GitHub MCP, chamadas privadas de escrita, egress por domínio, capacidade sustentada ou recuperação/rollback. M8 continua `NO-GO`.
+Esta evidência confirma apenas a conexão autenticada ChatGPT `Primary` ao Gateway local e chamadas read-only pelo Repo Research; o fluxo OAuth completo (discovery, PKCE, token, refresh e revogação) não foi exercitado nesta sessão. Não comprova OAuth/issuer da VPS, chamada permitida pelo GitHub MCP, chamadas privadas de escrita, egress por domínio, capacidade sustentada ou recuperação/rollback. M8 continua `NO-GO`.
 
 ### Readback VPS somente leitura — 17/12/2026 20:15 UTC
 
