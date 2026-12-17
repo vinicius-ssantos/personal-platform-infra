@@ -1,6 +1,6 @@
 # M6 — Ciclo recorrente de captura e verificação (preparação)
 
-O CLI `scripts/vps-m6-backup-cycle.py` reutiliza os coletores PostgreSQL/K3s e o transporte R2 já qualificado. Não realiza restauração, exclusão, rotação de credenciais ou instalação. A execução real exige a flag explícita, root no host designado, três diretórios privados distintos (escritor dedicado, journal e chaveiro somente público) e a credencial R2 dedicada provisionada pelo procedimento autorizado existente. Nunca colocar credenciais no Git, argumentos de linha de comando ou logs. Não reutilizar o diretório de capturas manuais: apenas este ciclo deve escrever nele; outros escritores devem usar o mesmo contrato de exclusão e não disputar orçamento durante o ciclo.
+O CLI `scripts/vps-m6-backup-cycle.py` reutiliza os coletores PostgreSQL/K3s/Redis e o transporte R2 já qualificado. Não realiza restauração, exclusão, rotação de credenciais ou instalação. A execução real exige a flag explícita, root no host designado, três diretórios privados distintos (escritor dedicado, journal e chaveiro somente público) e a credencial R2 dedicada provisionada pelo procedimento autorizado existente. Nunca colocar credenciais no Git, argumentos de linha de comando ou logs. Não reutilizar o diretório de capturas manuais: apenas este ciclo deve escrever nele; outros escritores devem usar o mesmo contrato de exclusão e não disputar orçamento durante o ciclo.
 
 ## Funcionamento e recuperação
 
