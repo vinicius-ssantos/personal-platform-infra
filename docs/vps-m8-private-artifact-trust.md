@@ -28,6 +28,18 @@ python3 scripts/verify-vps-m8-artifact-trust.py \
 
 O helper `scripts/sign-vps-m8-release.ps1` exige thumbprint, fingerprint confiável e SHA256 exato do statement confirmado pelo operador antes de assinar. A revisão automática desta sessão bloqueou a execução do helper com a chave privada, então a ligação Windows CNG → assinatura ainda não foi qualificada nesta sessão. Nenhum statement real foi assinado; não tratar o signer como aprovado para promoção até essa prova passar.
 
+## Pacotes unsigned preparados (17/12/2026)
+
+O helper `scripts/prepare-vps-m8-release-statements.py` coleta os bytes OCI pelo Docker CLI autenticado, sem ler credenciais diretamente. Ele confere SHA256 do índice, manifesto `linux/amd64`, manifesto de attestation, SBOM SPDX e proveniência SLSA contra os descritores do registry; em seguida monta um statement in-toto vinculado ao repositório, commit de origem e workflow de publicação. A execução concluiu para os três artefatos. Os bundles foram gravados fora do Git em `%LOCALAPPDATA%\PlatformVpsOperations\m8-signing\evidence\<artefato>\` e incluem `SIGNING-INSTRUCTIONS.txt` com o comando específico de assinatura e o hash para conferência visual.
+
+| Artefato | Commit | Workflow | SHA256 exato de `statement.json` |
+|---|---|---|---|
+| Gateway | `bbb73af9be60e3ccb82953aae1de325fbe0a51d3` | `.github/workflows/release.yml` | `66ebd3204785c4e47e104b19ca7c877b2d11e655ef608875d8abd09aa95aadd8` |
+| GitHub MCP | `72dbc348c57efeaa56117cbd4f2dca5817c915e3` | `.github/workflows/release.yml` | `e99fd1638bf48af76533e6ac42177f2e84d57357e25c9023e2490b456cc8b52e` |
+| Repo Research | `1747f54d3b455788af596c9a02f425af37f12c38` | `.github/workflows/publish-ghcr.yml` | `777f144edb262fdd0c3e8cd2639641d360eaaa4c3c08215fbd9bd7a3644c9e18` |
+
+Os três statements estão **unsigned**. A chave privada não foi usada, os bundles não foram commitados e os hashes precisam ser conferidos antes de o operador executar cada comando. Depois, o verificador `scripts/verify-vps-m8-artifact-trust.py` deve validar cada assinatura contra o bundle e o fingerprint público pinado; até isso acontecer, confiança de artefato continua bloqueando promoção.
+
 ## Condições antes de ativação
 
 - Testar o helper com a chave do certificado local em declaração sintética e verificar a assinatura via OpenSSL; definir processo de rotação/revogação e recuperação antes do primeiro uso de produção.

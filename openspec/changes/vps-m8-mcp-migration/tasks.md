@@ -7,6 +7,7 @@
 - [x] Reconciliar digests do Gateway, GitHub e Repo Research em execução com GHCR e arquitetura local.
 - [x] Reconciliar as tres PRs upstream, novos manifests publicados, scans com DB fresca e UID/GID.
 - [x] Remediar os findings HIGH com imagens Alpine publicadas e revalidar os três digests com Trivy (0 HIGH/0 CRITICAL).
+- [x] Coletar OCI index/manifest/attestation/SBOM/provenance e preparar statements in-toto unsigned com hashes conferidos para os três releases.
 - [ ] Revalidar autenticação Research implementada em PR #15 e proveniência assinada dos três artefatos; reconciliar demais ondas.
 - [x] Construir prévia inerte seletiva e executar 12 controles offline positivos/negativos.
 - [ ] Qualificar overlay executável seletivo, egress, UID, quota, identidades e políticas negativas de runtime.
