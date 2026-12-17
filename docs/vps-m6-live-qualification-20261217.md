@@ -24,6 +24,8 @@ O probe de saúde leu o journal e retornou `healthy` para K3s, PostgreSQL e Redi
 
 Os arquivos systemd homologados estão em `ansible/files/vps-m6/`. As unidades instaladas passaram `systemd-analyze verify`; ambos os timers estão enabled e active. Credenciais R2 ficam fora do Git em `/etc/vps-m6/r2.env` (`root:root`, `0600`). A chave privada de recuperação fica fora da VPS no cofre local do operador; somente a chave pública está instalada em `/etc/vps-m6/keyring/`.
 
+**Localizar a chave para recuperação:** `%LOCALAPPDATA%\VPS-M6\recovery\.env`, variável `VPS_M6_GPG_RECOVERY_PRIVATE_KEY_B64`. O guia local `RECOVERY.md` no mesmo diretório contém verificação/importação temporária em WSL e instruções de restore. Fingerprint esperado: `8B7504783D49E6F8B8779A2A35B469F7EAE3226D`. O arquivo `.env` e o conteúdo da chave nunca devem ser commitados; este repositório registra apenas caminho, variável e fingerprint.
+
 ## Limites e operação
 
 - Esta qualificação mede um ciclo inicial e uma restauração; a série temporal ainda precisa acumular para comprovar RPO/RTO operacionais sob falhas e crescimento real.
