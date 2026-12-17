@@ -26,6 +26,13 @@ class TestCycle(unittest.TestCase):
         self.uploads = 0
         self.fail = False
 
+    def test_all_recovery_assets_are_scheduled(self):
+        self.assertEqual(set(cycle.ASSETS), {"k3s", "postgres", "redis"})
+        self.assertEqual(cycle.ASSETS["redis"],
+            ("redis-aof", "--execute-live-redis-capture"))
+        self.assertEqual(cycle.publication_epoch(
+            "redis", "redis-20261216T180000Z-" + "a" * 32 + ".tar.gpg"), PUBLISHED)
+
     def write(self, asset, suffix="a"):
         p = self.writer / (asset + "-20261216T180000Z-" + suffix * 32 + ".tar.gpg")
         p.write_bytes(b"synthetic ciphertext")
