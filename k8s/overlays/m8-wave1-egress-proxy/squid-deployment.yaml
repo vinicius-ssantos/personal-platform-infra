@@ -19,14 +19,14 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 584792
+        runAsUser: 13
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: squid
-          image: docker.io/ubuntu/squid@sha256:f7cc86f44555ad69bd20a1ea0601970db6d67fb05012e327ea686dc5b125cd28
+          image: localhost/m8-squid-ubuntu@sha256:bbde5c1e9ae54244b43e931298f14b7d9aa3fb9b5499985af6ea4d533b9ec1e1
           imagePullPolicy: IfNotPresent
-          command: ["/usr/sbin/squid-gnutls"]
+          command: ["/usr/sbin/squid"]
           args: ["-N", "-f", "/etc/squid/squid.conf"]
           ports:
             - name: proxy

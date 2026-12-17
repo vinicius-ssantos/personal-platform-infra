@@ -4,9 +4,10 @@ import sys
 import yaml
 
 NS = "mcp"
-PROXY_IMAGE = "docker.io/ubuntu/squid@sha256:f7cc86f44555ad69bd20a1ea0601970db6d67fb05012e327ea686dc5b125cd28"
+PROXY_IMAGE = "localhost/m8-squid-ubuntu@sha256:bbde5c1e9ae54244b43e931298f14b7d9aa3fb9b5499985af6ea4d533b9ec1e1"
 CLIENTS = {"github-unified-mcp", "repo-research-sidecar"}
 POLICIES = {
+    "allow-platform-ingress",
     "m8-egress-client-allow-only-proxy",
     "m8-egress-proxy-allow-github-api",
     "m8-egress-proxy-ingress",
@@ -50,6 +51,26 @@ def verify(docs):
             and service.get("ports") == [{"name": "proxy", "port": 3128, "protocol": "TCP", "targetPort": "proxy"}],
             "proxy service must be internal ClusterIP only")
 
+    ingress = resources[("NetworkPolicy", "allow-platform-ingress")]["spec"]
+    require(ingress.get("podSelector") == {"matchLabels": {"m8-egress-client": "true"}}
+            and ingress.get("policyTypes") == ["Ingress"]
+            and len(ingress.get("ingress", [])) == 1
+            and ingress["ingress"][0].get("ports") == [
+                {"protocol": "TCP", "port": 8765},
+                {"protocol": "TCP", "port": 8081},
+            ], "shared ingress policy must be narrowed to the two M8 client ports")
+    ingress_peers = ingress["ingress"][0].get("from", [])
+    require(len(ingress_peers) == 4
+            and ingress_peers[0].get("namespaceSelector", {}).get("matchLabels", {}).get(
+                "kubernetes.io/metadata.name") == "kube-system"
+            and ingress_peers[1].get("namespaceSelector", {}).get("matchLabels", {}).get(
+                "kubernetes.io/metadata.name") == "keda"
+            and ingress_peers[2].get("namespaceSelector", {}).get("matchLabels", {}).get(
+                "kubernetes.io/metadata.name") == "bff"
+            and ingress_peers[3].get("podSelector", {}).get("matchLabels", {}).get(
+                "m8-egress-client") == "true",
+            "M8 client ingress sources changed")
+
     cm = resources[("ConfigMap", "m8-egress-proxy-config")]["data"]
     conf = cm.get("squid.conf", "")
     require("acl allowed_github_api dstdomain -n api.github.com" in conf
@@ -68,12 +89,13 @@ def verify(docs):
     c = pod["containers"][0]
     require(c.get("image") == PROXY_IMAGE and len(pod["containers"]) == 1,
             "proxy image must be pinned")
-    require(c.get("command") == ["/usr/sbin/squid-gnutls"]
+    require(c.get("command") == ["/usr/sbin/squid"]
             and c.get("args") == ["-N", "-f", "/etc/squid/squid.conf"],
             "proxy must run Squid directly in foreground")
     require(pod.get("serviceAccountName") == "m8-preview"
             and pod.get("automountServiceAccountToken") is False
             and pod.get("securityContext", {}).get("runAsNonRoot") is True
+            and pod.get("securityContext", {}).get("runAsUser") == 13
             and c.get("securityContext", {}).get("readOnlyRootFilesystem") is True
             and c["securityContext"].get("allowPrivilegeEscalation") is False
             and "ALL" in c["securityContext"].get("capabilities", {}).get("drop", []),

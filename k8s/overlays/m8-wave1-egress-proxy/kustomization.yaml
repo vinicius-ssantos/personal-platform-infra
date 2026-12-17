@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: mcp
 resources:
   - ../m8-wave1-runtime-canary
+  - allow-platform-ingress.yaml
   - squid-deployment.yaml
   - squid-service.yaml
   - squid-networkpolicies.yaml
@@ -72,13 +73,3 @@ patches:
       - op: replace
         path: /data/GITHUB_ALLOWED_REPOS
         value: m8-fixture/allowed
-  - target:
-      kind: NetworkPolicy
-      name: allow-platform-ingress
-    patch: |-
-      - op: replace
-        path: /spec/ingress/0/from/3
-        value:
-          podSelector:
-            matchLabels:
-              m8-egress-client: "true"

@@ -45,6 +45,15 @@ class EgressProxyTests(unittest.TestCase):
         self.get("Service", "m8-egress-proxy")["spec"]["type"] = "NodePort"
         self.reject()
 
+    def test_existing_ingress_policy_must_target_only_clients(self):
+        self.get("NetworkPolicy", "allow-platform-ingress")["spec"]["podSelector"] = {}
+        self.reject()
+
+    def test_existing_ingress_policy_must_limit_ports(self):
+        self.get("NetworkPolicy", "allow-platform-ingress")["spec"]["ingress"][0]["ports"].append(
+            {"protocol": "TCP", "port": 3128})
+        self.reject()
+
     def test_squid_wildcard_host(self):
         cm = self.get("ConfigMap", "m8-egress-proxy-config")
         cm["data"]["squid.conf"] = cm["data"]["squid.conf"].replace(
