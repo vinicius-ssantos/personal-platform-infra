@@ -40,6 +40,8 @@ O helper `scripts/prepare-vps-m8-release-statements.py` coleta os bytes OCI pelo
 
 Os três statements estão **unsigned**. A chave privada não foi usada, os bundles não foram commitados e os hashes precisam ser conferidos antes de o operador executar cada comando. Depois, o verificador `scripts/verify-vps-m8-artifact-trust.py` deve validar cada assinatura contra o bundle e o fingerprint público pinado; até isso acontecer, confiança de artefato continua bloqueando promoção.
 
+Para assinar e verificar os três de uma vez, depois de revisar os arquivos e hashes, execute `pwsh -NoProfile -File "C:\Users\vinicius\Documents\workspace\personal-platform-infra-m8-execution-20261217\scripts\sign-vps-m8-prepared-releases.ps1"` numa sessão PowerShell do mesmo usuário Windows que contém o certificado. O script revalida os três hashes, pede a confirmação digitada `SIGN M8 RELEASES`, assina pelo Certificate Store sem exportar a chave e verifica cada assinatura contra os bytes OCI coletados. O comando foi preparado, mas ainda não executado nesta sessão.
+
 ## Condições antes de ativação
 
 - Testar o helper com a chave do certificado local em declaração sintética e verificar a assinatura via OpenSSL; definir processo de rotação/revogação e recuperação antes do primeiro uso de produção.
