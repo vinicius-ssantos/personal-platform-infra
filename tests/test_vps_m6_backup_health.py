@@ -22,13 +22,13 @@ def entry(asset="k3s", verified=PUBLISHED + 10):
 
 
 class TestHealth(unittest.TestCase):
-    def test_both_healthy(self):
+    def test_all_recovery_assets_healthy(self):
         self.assertEqual(health.assess({"assets": {a: entry(a) for a in health.cycle.ASSETS}},
-            PUBLISHED + 100), {"postgres": "healthy", "k3s": "healthy"})
+            PUBLISHED + 100), {a: "healthy" for a in health.cycle.ASSETS})
 
     def test_missing_is_unhealthy(self):
         self.assertEqual(health.assess({"assets": {}}, PUBLISHED),
-            {"postgres": "missing", "k3s": "missing"})
+            {a: "missing" for a in health.cycle.ASSETS})
 
     def test_fresh_get_on_old_capture_not_fresh_backup(self):
         for age, expected in [(17, "healthy"), (18, "aging"), (23, "stale"), (24, "stale")]:

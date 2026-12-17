@@ -1,16 +1,16 @@
 # M6 — Ciclo recorrente de captura e verificação (preparação)
 
-O CLI `scripts/vps-m6-backup-cycle.py` reutiliza os coletores PostgreSQL/K3s e o transporte R2 já qualificado. Não realiza restauração, exclusão, rotação de credenciais ou instalação. A execução real exige a flag explícita, root no host designado, três diretórios privados distintos (escritor dedicado, journal e chaveiro somente público) e a credencial R2 dedicada provisionada pelo procedimento autorizado existente. Nunca colocar credenciais no Git, argumentos de linha de comando ou logs. Não reutilizar o diretório de capturas manuais: apenas este ciclo deve escrever nele; outros escritores devem usar o mesmo contrato de exclusão e não disputar orçamento durante o ciclo.
+O CLI `scripts/vps-m6-backup-cycle.py` reutiliza os coletores PostgreSQL/K3s/Redis e o transporte R2 já qualificado. Não realiza restauração, exclusão, rotação de credenciais ou instalação. A execução real exige a flag explícita, root no host designado, três diretórios privados distintos (escritor dedicado, journal e chaveiro somente público) e a credencial R2 dedicada provisionada pelo procedimento autorizado existente. Nunca colocar credenciais no Git, argumentos de linha de comando ou logs. Não reutilizar o diretório de capturas manuais: apenas este ciclo deve escrever nele; outros escritores devem usar o mesmo contrato de exclusão e não disputar orçamento durante o ciclo.
 
 ## Funcionamento e recuperação
 
 - Janela planejada de captura/GET: 12h desde a publicação do ciphertext (a transferência tardia não renova a idade do ponto), com execução horária proposta, para reservar folga ao RPO alvo de 24h. Ainda não é RPO comprovado.
-- Journal atômico e lock cooperativo em diretório separado; cada coletor/transferência também utiliza a trava do escritor. PostgreSQL e K3s são executados sequencialmente.
+- Journal atômico e lock cooperativo em diretório separado; cada coletor/transferência também utiliza a trava do escritor. PostgreSQL, K3s e Redis AOF são executados sequencialmente no mesmo ciclo.
 - A tentativa é contabilizada *antes* da captura; após interrupção, a presença de exatamente um arquivo novo em relação ao inventário do journal permite retomar o mesmo ponto. Ambiguidade, symlink e hash divergente são recusados. Falha de transporte mantém o ciphertext e a chave imutável para reconciliação.
 - Máximo de 3 tentativas por ciclo/ativo; falha de um ativo não impede o outro. Após bloqueio, investigar e reconciliar o journal e o objeto exato antes de uma nova tentativa autorizada. Não apagar journal para forçar sucesso.
 - O retorno é não zero se qualquer ativo falhar/bloquear; evidência JSON não contém dados de banco nem credenciais. Tempo limite de captura de 20 minutos por ativo e limites do SDK/coletores existentes. O serviço futuro precisa de timeout global e alerta de falha e ausência de confirmação.
 - Nenhum ponto é excluído automaticamente. Limite local existente de 512 MiB e limite R2 de 8 GB são preservados. A política local de limpeza segura após GET externo verificado, retenção e rotação ainda precisa de qualificação; sem ela, o escritor pode bloquear em capacidade.
-- O sucesso indica captura externa verificada, **não** restauração nem RTO. Redis e outros ativos seguem procedimentos separados.
+- O sucesso indica captura externa verificada, **não** restauração nem RTO. Outros ativos fora de PostgreSQL, K3s e Redis seguem procedimentos separados.
 
 ## Homologação antes de ativar o timer
 
@@ -26,7 +26,7 @@ Testes locais: `python -m unittest discover -s tests -p test_vps_m6_backup_cycle
 
 `python3 scripts/vps-m6-backup-health.py --journal-dir <diretorio-privado>` lê o journal
 atômico sem alterar estado, executar captura, acessar R2 ou usar credenciais.
-Emite JSON sanitizado por ativo e sai 0 somente se ambos estiverem saudáveis;
+Emite JSON sanitizado por ativo e sai 0 somente se todos estiverem saudáveis;
 ausência, pendência, falha, bloqueio, incoerência e idade excessiva retornam 1.
 A idade usa o timestamp de publicação no nome do ciphertext, não o horário
 do GET (uma transferência tardia não torna um backup antigo recente).

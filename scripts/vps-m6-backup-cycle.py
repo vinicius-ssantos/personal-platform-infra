@@ -20,7 +20,8 @@ _spec = importlib.util.spec_from_file_location(
 common = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(common)
 ASSETS = {"k3s": ("k3s-sqlite", "--execute-live-k3s-capture"),
-          "postgres": ("postgres-logical", "--execute-live-postgres-capture")}
+          "postgres": ("postgres-logical", "--execute-live-postgres-capture"),
+          "redis": ("redis-aof", "--execute-live-redis-capture")}
 MAX_ATTEMPTS = 3
 INTERVAL = 12 * 3600
 
