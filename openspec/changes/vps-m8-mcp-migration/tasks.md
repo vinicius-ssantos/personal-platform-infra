@@ -7,8 +7,9 @@
 - [x] Reconciliar digests do Gateway, GitHub e Repo Research em execução com GHCR e arquitetura local.
 - [x] Reconciliar as tres PRs upstream, novos manifests publicados, scans com DB fresca e UID/GID.
 - [x] Remediar os findings HIGH com imagens Alpine publicadas e revalidar os três digests com Trivy (0 HIGH/0 CRITICAL).
-- [x] Coletar OCI index/manifest/attestation/SBOM/provenance e preparar statements in-toto unsigned com hashes conferidos para os três releases.
-- [ ] Revalidar autenticação Research implementada em PR #15 e proveniência assinada dos três artefatos; reconciliar demais ondas.
+- [x] Coletar OCI index/manifest/attestation/SBOM/provenance e preparar statements in-toto com hashes conferidos para os três releases.
+- [x] Assinar e verificar statements ECDSA P-256 dos três artefatos contra o signer público pinado.
+- [ ] Revalidar autenticação Research implementada em PR #15.
 - [x] Construir prévia inerte seletiva e executar 12 controles offline positivos/negativos.
 - [ ] Qualificar overlay executável seletivo, egress, UID, quota, identidades e políticas negativas de runtime.
 - [x] Implementar harness de contratos MCP/OAuth com fixtures, 15/15 testes locais, sem tokens reais nos artefatos.
@@ -20,6 +21,7 @@
 - [ ] Qualificar orçamento por namespace e canal de recuperação antes de promover workloads.
 - [ ] Homologar GitHub e Repo Research privados; testar chamadas autorizadas e negações.
 - [ ] Homologar Gateway candidato com upstreams reais autorizados, sem alterar a rota atual.
-- [ ] Homologar workspace/sandbox por canal privado, sem Docker socket ou acesso indiscriminado ao host.
+- [x] Excluir sandbox/workspace da migração M8 e registrar que permanecem locais até existir worker privado qualificado.
 - [ ] Ensaiar troca e retorno de rota, verificar clientes OAuth e catálogo, registrar evidência sanitizada.
-- [ ] Reconciliar upstreams desabilitados, excluir ou qualificar separadamente; fechar M8 somente após aceite integral.
+- [x] Reconciliar upstreams desabilitados e documentar exclusões/qualificação futura no escopo aprovado.
+- [ ] Fechar M8 somente após aceite integral de todos os gates restantes.

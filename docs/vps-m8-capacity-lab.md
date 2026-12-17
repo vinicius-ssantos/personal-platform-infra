@@ -58,3 +58,9 @@ Probe sintético versionado, rede externa `none`, read-only, 512Mi, 96 PIDs, cap
 |  | Repo Research | 2,26s | 9,80ms | 107,19ms | 4/22 | 73.506.816 B |
 
 As fases concorrentes passaram funcionalmente, mas os resultados registraram throttling. O perfil de 1,6 CPU excede em 300m o teto agregado atual de 3.000m quando somado aos 1.700m de limites ativos lidos no VPS; não reduzir limites de workloads ativos para forçar essa faixa. Não há orçamento de latência representativo definido, e esta rajada não é carga sustentada. Mantém-se `NO-GO` para capacidade e ativação até medir demanda autorizada e estabelecer margem com o proprietário dos serviços ativos.
+
+## Baseline agregado do VPS via Hostinger API (17/12/2026)
+
+Read-only do VPS 2278915 retornou 48 amostras horárias (15/12 15:00 UTC a 17/12 14:00 UTC): CPU host média 3,67%, p95 4,65%, máximo 4,77%, throttling do host 0; memória média 1,23 GiB, p95 1,40 GiB, máximo 1,43 GiB de 16 GiB; disco médio 4,03 GiB. A janela observada tem cerca de 47 horas. Os candidatos M8 não estavam ativos nessas amostras, e esses dados agregados não substituem carga sustentada por serviço nem leitura de quota Kubernetes atual.
+
+O Tailscale alcançou o nó, mas o acesso TCP/22 da sessão foi recusado pelo Windows e não foi possível atualizar o `kubectl top` nem o ResourceQuota. Mantém-se a última leitura Kubernetes anterior apenas como referência histórica; não promover nem redistribuir quotas com base nesta telemetria do host.
