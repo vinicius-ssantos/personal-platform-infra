@@ -11,14 +11,16 @@
 - [x] Assinar e verificar statements ECDSA P-256 dos três artefatos contra o signer público pinado.
 - [ ] Revalidar autenticação Research implementada em PR #15.
 - [x] Construir prévia inerte seletiva e executar 12 controles offline positivos/negativos.
-- [ ] Qualificar overlay executável seletivo, egress, UID, quota, identidades e políticas negativas de runtime.
+- [x] Validar declarativamente UID/GID não-root, seccomp, filesystem read-only, limites e políticas negativas da prévia; 22 testes e server dry-run sem persistência.
+- [ ] Qualificar identidade e políticas negativas em runtime; desenhar e comprovar egress controlado para GitHub API.
 - [x] Implementar harness de contratos MCP/OAuth com fixtures, 15/15 testes locais, sem tokens reais nos artefatos.
 - [x] Registrar triagem de segurança e delegar bloqueios upstream (#463, #489, #13).
 - [x] Executar 15 verificacoes OAuth/MCP em imagem publicada Gateway v0.51.2 com credenciais sinteticas.
 - [ ] Qualificar metadados e fluxo OAuth real, incluindo cliente público, PKCE, refresh e revogação; provar leitura autorizada GitHub sem ampliar allowlist.
 - [ ] Confirmar estratégia de continuidade de sessões, emissor, chaves e clientes OAuth; validar compatibilidade de estado em ambiente isolado.
 - [x] Qualificar M6 e M7 antes da preparação da promoção (issues #7/#8 encerradas).
-- [ ] Qualificar orçamento por namespace e canal de recuperação antes de promover workloads.
+- [x] Recoletar quotas/uso por namespace, gerar plano CAS e validar os seis patches com server dry-run (sem aplicar).
+- [ ] Demonstrar carga sustentada e margem ativa; qualificar canal de recuperação antes de promover workloads.
 - [ ] Homologar GitHub e Repo Research privados; testar chamadas autorizadas e negações.
 - [ ] Homologar Gateway candidato com upstreams reais autorizados, sem alterar a rota atual.
 - [x] Excluir sandbox/workspace da migração M8 e registrar que permanecem locais até existir worker privado qualificado.
