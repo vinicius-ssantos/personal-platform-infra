@@ -1,0 +1,92 @@
+{
+  "observed_at": "2026-12-17T23:51:21Z",
+  "source_repository": "https://github.com/vinicius-ssantos/personal-platform-infra.git",
+  "source_revision": "fdbdf4f3df434cb3a1b8a0e803e70ee9a861c25c",
+  "dockerfile": "images/m8-egress-proxy/Dockerfile",
+  "dockerfile_sha256": "da80610bde77852fad6a43c20a1cf13320ffee655ce5023829e5ab5902ecfeac",
+  "base_image": "docker.io/library/ubuntu@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+  "buildx_builder": "desktop-linux",
+  "buildkit_provenance_builder_id": "",
+  "oci_archive_sha256": "aa890332f920e3f035e814640f627e52ba23d41ff64048aeb762e75ad07e0282",
+  "oci_index_digest": "sha256:f850a8320e98bf0dbc235a57ddca03e089b7253d65343b6871bde574b5935b14",
+  "linux_amd64_manifest_digest": "sha256:5a40ada9646f0c7ef66288c72a61a4586d1bf5b781e911fe4f04f904ef2bfe1e",
+  "attestation_manifest_digest": "sha256:86767d74f34adad71934f71192f8d0127ca4766f0251b803acb52d2a834ea225",
+  "sbom_statement_digest": "sha256:e01f036f374713f5745035eeb3fd6a6741d49c1cc2e4a5106cf681061da405db",
+  "slsa_provenance_statement_digest": "sha256:59d4cdcc31672cf1014dbb7139540e698d3362245f4bc6a8cf517f3e2d334b33",
+  "build_metadata_sha256": "22dbd16d4aa438952938afa6d0d5ef8aec0a9f40f9cb72b7bc1ef64bfb1d2e2d",
+  "provenance_signature_present": false,
+  "sbom_scanner_material": "docker/buildkit-syft-scanner:stable-1 (digest a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430)",
+  "grype_database": "v6.1.11 built 2026-12-17T06:19:49Z",
+  "grype_raw_report": "security/m8-egress-proxy-grype-buildkit-oci-raw-20261217.json",
+  "grype_raw_sha256": "8503b715c76f2896fec67b11d24e5609f3e6e9a4d89f556f74d15dd90c0dad30",
+  "grype_raw_findings": {
+    "high": 2,
+    "critical": 0,
+    "medium": 154,
+    "low": 10
+  },
+  "vex": "security/m8-egress-proxy-cve-2026-150246.vex.json",
+  "vex_scope": "exact Ubuntu passwd and login.defs package PURLs and versions; fixed status based on Canonical USN-9867-1 and OVAL definition oval:com.ubuntu.resolute:def:20261502460000000",
+  "grype_vex_report": "security/m8-egress-proxy-grype-buildkit-oci-vex-20261217.json",
+  "grype_vex_report_sha256": "fd6d5173c5b8d111f9bd2c1fefb219cbb19390198b3cb5e7e6df9aaa228b02f0",
+  "grype_vex_findings": {
+    "active_high": 0,
+    "active_critical": 0,
+    "ignored_high": 2,
+    "ignored_reason": "VEX status fixed"
+  },
+  "qualification": "Local build evidence only. BuildKit emitted SBOM and SLSA provenance predicates, but no cryptographic identity/signature; builder id is empty and the SBOM scanner is a floating stable tag. Not independently trusted, not promoted, not imported to VPS.",
+  "pinned_generator_clean_build": {
+    "observed_at": "2026-12-18T01:49:29Z",
+    "source_revision": "10239769145cc3816361cd77f3dee96cc4d01734",
+    "oci_archive_sha256": "6720ed7a3db200336275979097de0fab02fdfff8d155f4d05795f071e9b423f9",
+    "oci_index_digest": "sha256:633ff4d69eb04d0d4781ac7c0a5b5b2f40613d2b998e489b8adbca9b9ad70833",
+    "linux_amd64_manifest_digest": "sha256:5a40ada9646f0c7ef66288c72a61a4586d1bf5b781e911fe4f04f904ef2bfe1e",
+    "build_metadata": "security/m8-egress-proxy-buildkit-pinned-sbom-metadata-20261217.json",
+    "build_metadata_sha256": "70a3f14e89d0a672213e600cfaa58eabf18fc10d971814c0674a3d2a9ac28ea9",
+    "signature_present": false
+  },
+  "trivy_recheck": {
+    "observed_at": "2026-12-18T01:52:56Z",
+    "scanner": "aquasec/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c",
+    "scanner_version": "0.77.0",
+    "database_updated_at": "2026-12-17T13:12:33Z",
+    "database_next_update": "2026-12-18T13:12:33Z",
+    "input": "Docker archive exported with docker save after loading the OCI image; the OCI tar itself is unsupported by Trivy 0.77.0",
+    "image_config_digest": "sha256:82f9f38ac81dc4389ce5040b02b1d29730cfc08cabb23fd64e360c26b77953c4",
+    "findings": {
+      "total": 76,
+      "high": 0,
+      "critical": 0,
+      "medium": 67,
+      "low": 9
+    },
+    "report": "security/m8-egress-proxy-trivy-clean-build-20261217.json",
+    "report_sha256": "afe4a59b23564fe6547b4b9dcfce29ee64994d31b03764322a1b19d244c1b7c1",
+    "database_metadata": "security/m8-egress-proxy-trivy-db-metadata-20261217.json",
+    "database_metadata_sha256": "d8b66e89a022b2ac34ef37bb39fcd139c05af094529662f1b6a816b098147038"
+  },
+  "squid_acl_local_runtime": {
+    "observed_at": "2026-12-18T01:56:59Z",
+    "test_script": "scripts/test-m8-squid-acl-runtime.py",
+    "test_script_sha256": "054c1561abbccbde88529ca0c1db69d933b78e24e7ddd7d769f334e091f340d4",
+    "result": "PASS",
+    "cases": 10,
+    "allowed": [
+      "api.github.com:443",
+      "API.GITHUB.COM:443",
+      "api.github.com.:443 (DNS root-qualified equivalent)"
+    ],
+    "denied": [
+      "sub.api.github.com:443",
+      "api.github.com.evil.example:443",
+      "example.com:443",
+      "api.github.com:444",
+      "140.82.112.5:443",
+      "169.254.169.254:443",
+      "plain GET http://api.github.com"
+    ],
+    "method": "raw local TCP CONNECT/GET requests to a temporary Docker-hosted Squid listener bound to 127.0.0.1; container removed and read back absent",
+    "limitations": "Exercises the Squid process ACL only. Does not validate Kubernetes NetworkPolicy/CNI, cluster DNS, production egress path, OAuth/upstreams, or signed provenance."
+  }
+}

@@ -6,14 +6,14 @@ resources:
   - ../../base/apps/github-unified-mcp
   - ../../base/apps/repo-research-sidecar
   - isolation.yaml
-# Published manifests scanned on 16 Dec 2026. BLOCKED: HIGH findings.
-# Auth fix and Debian runtime patches included; residual risks still block promotion.
+# Published Alpine 3.25.1 manifests scanned 17 Dec: 0 HIGH/0 CRITICAL.
+# Signature, OAuth, capacity and rollback gates still block promotion.
 # No runtime promotion or activation is permitted from this preview.
 images:
   - name: ghcr.io/vinicius-ssantos/github-unified-mcp
-    digest: sha256:aeb9598257e8ccc4e0aab951134f80809e9dcce5ac464f7c962c4ae564bb6d73
+    digest: sha256:646a36ce3922de5ea10d97e26f9aee12076f160b39ebdde6aa4ef91661b6a3fb
   - name: ghcr.io/vinicius-ssantos/repo-research-mcp
-    digest: sha256:6ed17477f99976670bc7981e06bed13bbf8b887958dc004b70c399ddba893f4f
+    digest: sha256:1cd0841f1b67d38efa1fa61e7a4679d2e6fe035fca3bf88e79d05c61e14f22fc
 patches:
   - target:
       kind: Deployment

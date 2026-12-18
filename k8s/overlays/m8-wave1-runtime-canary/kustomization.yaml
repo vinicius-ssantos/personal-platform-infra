@@ -1,0 +1,82 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Temporary runtime validation only. No route or real upstream credentials.
+# Keep egress denied until an independently qualified domain-restricted path exists.
+namespace: mcp
+resources:
+  - ../m8-wave1-preview
+patches:
+  - target:
+      kind: Deployment
+      name: github-unified-mcp
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: m8-preview
+      - op: add
+        path: /spec/template/metadata/labels/m8-runtime-canary
+        value: "true"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: 400m
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name
+        value: m8-runtime-github-synthetic
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
+        value: m8-runtime-github-synthetic
+  - target:
+      kind: Deployment
+      name: repo-research-sidecar
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: m8-preview
+      - op: add
+        path: /spec/template/metadata/labels/m8-runtime-canary
+        value: "true"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: 300m
+      - op: replace
+        path: /spec/template/spec/containers/0/env/3/valueFrom/secretKeyRef/name
+        value: m8-runtime-research-synthetic
+      - op: replace
+        path: /spec/template/spec/containers/0/env/4/valueFrom/secretKeyRef/name
+        value: m8-runtime-research-synthetic
+      - op: remove
+        path: /spec/template/spec/containers/0/env/4/valueFrom
+      - op: add
+        path: /spec/template/spec/containers/0/env/4/value
+        value: '["m8-fixture/allowed"]'
+      - op: replace
+        path: /spec/template/spec/containers/0/env/5/valueFrom/secretKeyRef/name
+        value: m8-runtime-research-synthetic
+      - op: replace
+        path: /spec/template/spec/containers/0/env/9/value
+        value: repo-research-sidecar.mcp.svc.cluster.local:8081
+  - target:
+      kind: ConfigMap
+      name: github-unified-mcp-config
+    patch: |-
+      - op: replace
+        path: /data/FASTMCP_ALLOWED_HOSTS
+        value: github-unified-mcp.mcp.svc.cluster.local:8765
+  - target:
+      kind: NetworkPolicy
+      name: preview-deny-all
+    patch: |-
+      - op: replace
+        path: /spec/podSelector
+        value:
+          matchLabels:
+            m8-runtime-canary: "true"
+      - op: replace
+        path: /spec/policyTypes
+        value: [Egress]

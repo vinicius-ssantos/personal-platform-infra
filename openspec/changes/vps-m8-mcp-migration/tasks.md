@@ -3,19 +3,27 @@
 - [x] Identificar dependências do Gateway ativo e contratos declarados de infraestrutura.
 - [x] Identificar conflito entre overlay legado e baseline de segurança/entrega M4/M7.
 - [x] Definir sequência provisória de ondas, critérios de aceite e rollback.
+- [x] Aprovar a seleção de repos: GitHub MCP e Repo Research na onda 1; Gateway na onda 2.
 - [x] Reconciliar digests do Gateway, GitHub e Repo Research em execução com GHCR e arquitetura local.
 - [x] Reconciliar as tres PRs upstream, novos manifests publicados, scans com DB fresca e UID/GID.
-- [ ] Qualificar proveniencia, corrigir HIGH remanescentes e autenticacao Research (PR #15); reconciliar demais ondas.
+- [x] Remediar os findings HIGH com imagens Alpine publicadas e revalidar os três digests com Trivy (0 HIGH/0 CRITICAL).
+- [x] Coletar OCI index/manifest/attestation/SBOM/provenance e preparar statements in-toto com hashes conferidos para os três releases.
+- [x] Assinar e verificar statements ECDSA P-256 dos três artefatos contra o signer público pinado.
+- [x] Revalidar autenticação Research no digest linux/amd64 assinado em runtime HTTP isolado: sem bearer/errado 401, bearer sintético válido inicializa e lista as quatro ferramentas.
 - [x] Construir prévia inerte seletiva e executar 12 controles offline positivos/negativos.
-- [ ] Qualificar overlay executável seletivo, egress, UID, quota, identidades e políticas negativas de runtime.
+- [x] Validar declarativamente UID/GID não-root, seccomp, filesystem read-only, limites e políticas negativas da prévia; 22 testes e server dry-run sem persistência.
+- [ ] Qualificar identidade e políticas negativas em runtime; desenhar e comprovar egress controlado para GitHub API.
 - [x] Implementar harness de contratos MCP/OAuth com fixtures, 15/15 testes locais, sem tokens reais nos artefatos.
 - [x] Registrar triagem de segurança e delegar bloqueios upstream (#463, #489, #13).
 - [x] Executar 15 verificacoes OAuth/MCP em imagem publicada Gateway v0.51.2 com credenciais sinteticas.
 - [ ] Qualificar metadados e fluxo OAuth real, incluindo cliente público, PKCE, refresh e revogação; provar leitura autorizada GitHub sem ampliar allowlist.
 - [ ] Confirmar estratégia de continuidade de sessões, emissor, chaves e clientes OAuth; validar compatibilidade de estado em ambiente isolado.
-- [ ] Qualificar M6/M7, orçamento e canal de acesso de recuperação antes de promover workloads.
+- [x] Qualificar M6 e M7 antes da preparação da promoção (issues #7/#8 encerradas).
+- [x] Recoletar quotas/uso por namespace, gerar plano CAS e validar os seis patches com server dry-run (sem aplicar).
+- [ ] Demonstrar carga sustentada e margem ativa; qualificar canal de recuperação antes de promover workloads.
 - [ ] Homologar GitHub e Repo Research privados; testar chamadas autorizadas e negações.
 - [ ] Homologar Gateway candidato com upstreams reais autorizados, sem alterar a rota atual.
-- [ ] Homologar workspace/sandbox por canal privado, sem Docker socket ou acesso indiscriminado ao host.
+- [x] Excluir sandbox/workspace da migração M8 e registrar que permanecem locais até existir worker privado qualificado.
 - [ ] Ensaiar troca e retorno de rota, verificar clientes OAuth e catálogo, registrar evidência sanitizada.
-- [ ] Reconciliar upstreams desabilitados, excluir ou qualificar separadamente; fechar M8 somente após aceite integral.
+- [x] Reconciliar upstreams desabilitados e documentar exclusões/qualificação futura no escopo aprovado.
+- [ ] Fechar M8 somente após aceite integral de todos os gates restantes.

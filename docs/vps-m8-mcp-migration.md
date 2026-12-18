@@ -1,5 +1,7 @@
 # VPS-M8 — Preparação independente da migração MCP
 
+> Atualização 17/12/2026: o escopo de três repositórios e a ordem de ondas foram aprovados. M6/M7 estão encerradas. Consulte [`vps-m8-approved-scope-and-preflight.md`](vps-m8-approved-scope-and-preflight.md) para o readback e blockers atuais; os estados M6/M7 e digests descritos abaixo são histórico de preparação de 16/12.
+
 Data: 16/12/2026 (consulta UTC). Estado: preparação, sem deploy.
 
 ## Evidência observada
@@ -83,7 +85,7 @@ Trivy 0.77.0 pinado conforme M6, sem socket Docker. Download da DB atual foi int
 
 GitHub: críticos reportados em PyJWT, certifi, anyio e uv; confirmar DB atual e aplicabilidade. Contagens de ocorrências, não CVEs únicas. Scanner alertou sobre SBOM de terceiros. Hashes calculados via Python após Get-FileHash indisponível. Export Repo Research por digest falhou por blob ausente e retry por tag/--platform linux/amd64 falhou apesar de inspeção local amd64. Não substituir o container ativo nem declarar a imagem íntegra. Labels: GitHub revisão 7f3bbb4b843f8f491fe6e6ee8348c5beb6cc57e6; Gateway sem revisão; Repo Research sem labels. Não há validação de assinatura.
 
-Pendências delegadas: [Gateway #463](https://github.com/vinicius-ssantos/central-mcp-gateway/issues/463), [GitHub #489](https://github.com/vinicius-ssantos/github-unified-mcp/issues/489), [Repo Research #13](https://github.com/vinicius-ssantos/repo-research-mcp/issues/13). Bloquear promoção das três imagens até qualificação. PR #357: head anterior e617092 com checks reportados como PASS no gh CLI, merge pela API recusado novamente por regra que espera Validate infra scaffold; sem bypass. M6 e M7 continuam abertas. Nenhuma mutação de produção.
+Registro histórico de 16/12: issues [Gateway #463](https://github.com/vinicius-ssantos/central-mcp-gateway/issues/463), [GitHub #489](https://github.com/vinicius-ssantos/github-unified-mcp/issues/489) e [Repo Research #13](https://github.com/vinicius-ssantos/repo-research-mcp/issues/13), além do PR #357 que não passou pela regra vigente. Estado atualizado em 17/12: M6/M7 encerradas; as três issues continuam abertas e os PRs de correção #467/#493/#17 ainda precisam concluir CI e publicação. Nenhuma mutação de produção.
 
 ## Evidência de qualificação incremental dos artefatos (16/12/2026)
 
@@ -99,8 +101,8 @@ Hashes dos relatórios: Gateway 9334cc6140a7651e8b1459eb0eb8e399866d4245f5fe2353
 
 Gateway manifesto publicado: Docker sem rede, filesystem read-only, cap-drop ALL, no-new-privileges, 512Mi/0.5 CPU, credenciais descartáveis, TestClient da aplicação real em memória. 15/15 verificações PASS, incluindo discovery/issuer/PKCE S256, ausência/invalidade do token, redirect negado, login, consentimento, state, troca de código, initialize/notificação/listagem, escopo do catálogo, revogação e nova negação. Metadados anunciam client_secret_post, não none. Não é falha de cliente confidencial; cliente público, Redis refresh e continuidade de estado permanecem não comprovados. Sem upstream real. Logs sintéticos brutos não publicados.
 
-Repo Research manifesto publicado: teste real de initialize com bearer ausente, inválido e válido retornou HTTP 200 nos três casos. Falha de autenticação de transporte. Gateway já envia Authorization Bearer. PR upstream #15 corrige a origem e preserva stdio; 100 testes locais PASS, Ruff/mypy PASS; a imagem escaneada ainda NÃO contém essa correção. O comando legado do Deployment executa mcp.run diretamente e contornaria o middleware: a prévia agora exige entrypoint repo-research-mcp, hosts explícitos e 0 réplicas. Não utilizar overlay amplo para deploy. Revalidar UID/digest e probes após publicação da correção.
+Registro histórico de 16/12: o manifesto Repo Research então testado aceitava initialize sem bearer. PR upstream #15 corrigiu a origem HTTP e preservou stdio; aquele artefato histórico não continha a correção. Em 17/12, o digest assinado `sha256:1cd0841f1b67d38efa1fa61e7a4679d2e6fe035fca3bf88e79d05c61e14f22fc` foi revalidado em runtime Docker isolado: sem bearer/inválido 401, bearer sintético válido inicializa e lista quatro ferramentas. Evidência e limites em [vps-m8-approved-scope-and-preflight.md](vps-m8-approved-scope-and-preflight.md). Continua pendente uma chamada real autorizada ao upstream GitHub e a homologação no cluster; não utilizar overlay amplo para deploy.
 
 Os três manifestos anteriores executaram id como UID 100/GID 101. Prévia fixa esses valores (Kubernetes não deve depender de USER nominal com runAsNonRoot), corrige allowlist GitHub vazia no formato CSV real, preserva deny-all e credenciais inexistentes. 30/30 testes offline PASS, incluindo três novos controles de entrypoint, host wildcard e identidade ausente.
 
-VPS leitura anterior: mcp quota 200m CPU/2Gi, sem pods; limites declarados dos três workloads somam 1500m/1536Mi, déficit CPU 1300m. A soma das quotas de namespaces é 3 CPU/9Gi. Redistribuir ou reduzir limites exige medição representativa; não alterar quotas abaixo do consumo nem relaxar orçamento automaticamente. M6/M7 issues #7/#8 abertas. M8 permanece bloqueada para ativação, E2E real e troca de rota; nenhuma mutação VPS nesta etapa.
+Leitura VPS de 16/12: mcp quota 200m CPU/2Gi, sem pods; limites então declarados dos três workloads somavam 1500m/1536Mi. Essa leitura é histórica. O readback de 17/12, seis simulações de quota e gates pendentes estão em [vps-m8-approved-scope-and-preflight.md](vps-m8-approved-scope-and-preflight.md). M8 permanece bloqueada para ativação, E2E real e troca de rota; nenhuma mutação VPS nesta etapa.

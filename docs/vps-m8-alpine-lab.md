@@ -1,5 +1,8 @@
 # M8 — Evidência complementar: risco, proveniência e alternativa Alpine (16/12/2026)
 
+> Registro histórico de 16/12/2026. As contagens Debian abaixo foram substituídas em 17/12 pelas imagens Alpine pinadas e publicadas; consulte [M8 escopo/preflight](vps-m8-approved-scope-and-preflight.md) para os digests/scan atuais.
+
+
 ## Readback e integração
 
 PR #367 integrada em 70b64cd2e146d08887b662c8086b7e5ca9c582f5 após sincronização com main, 30/30 testes e CI 49829847511 SUCCESS. K3s Ready; 9/9 pods Ready, MCP quota 200m, BFF vazio no inventário convencional anterior; M6/M7 permanecem abertas. M6 PR #370 em frente independente, não duplicada. Nenhuma alteração de workloads, quotas, DNS, tráfego ou credenciais.

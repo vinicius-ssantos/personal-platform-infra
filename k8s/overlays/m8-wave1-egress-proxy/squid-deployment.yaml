@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m8-egress-proxy
+  labels:
+    app: m8-egress-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: m8-egress-proxy
+  template:
+    metadata:
+      labels:
+        app: m8-egress-proxy
+        m8-egress-proxy: "true"
+    spec:
+      serviceAccountName: m8-preview
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 13
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: squid
+          image: localhost/m8-squid-ubuntu@sha256:bbde5c1e9ae54244b43e931298f14b7d9aa3fb9b5499985af6ea4d533b9ec1e1
+          imagePullPolicy: IfNotPresent
+          command: ["/usr/sbin/squid"]
+          args: ["-N", "-f", "/etc/squid/squid.conf"]
+          ports:
+            - name: proxy
+              containerPort: 3128
+              protocol: TCP
+          volumeMounts:
+            - name: squid-config
+              mountPath: /etc/squid/squid.conf
+              subPath: squid.conf
+              readOnly: true
+            - name: runtime-tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: proxy
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: proxy
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: squid-config
+          configMap:
+            name: m8-egress-proxy-config
+            defaultMode: 0444
+        - name: runtime-tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
