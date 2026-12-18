@@ -7,8 +7,8 @@ data:
   GATEWAY_HOST: 0.0.0.0
   GATEWAY_PORT: "8080"
   GATEWAY_ENVIRONMENT: production
-  GATEWAY_PUBLIC_BASE_URL: https://m8-gateway.invalid
-  GATEWAY_OAUTH_ISSUER: https://m8-gateway.invalid
+  GATEWAY_PUBLIC_BASE_URL: https://m8-gateway.vinissiuss.io
+  GATEWAY_OAUTH_ISSUER: https://m8-gateway.vinissiuss.io
   GATEWAY_OAUTH_CLIENT_ID: m8-canary-client
   GATEWAY_OAUTH_DEFAULT_SCOPES: gateway:read offline_access
   GATEWAY_OAUTH_REFRESH_ENABLED: "true"

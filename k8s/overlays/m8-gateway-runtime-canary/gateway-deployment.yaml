@@ -6,6 +6,8 @@ metadata:
     app: m8-gateway-canary
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: m8-gateway-canary
@@ -25,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gateway
-          image: ghcr.io/vinicius-ssantos/central-mcp-gateway@sha256:5fa796a78e5ddd06733718f3cdb883f5c685ca34a181686e776a575075e8d593
+          image: ghcr.io/vinicius-ssantos/central-mcp-gateway:v0.51.5@sha256:5fa796a78e5ddd06733718f3cdb883f5c685ca34a181686e776a575075e8d593
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:

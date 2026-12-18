@@ -19,6 +19,27 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  name: m8-gateway-canary-allow-cloudflared
+spec:
+  podSelector:
+    matchLabels:
+      app: m8-gateway-canary
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: edge-connector
+          podSelector:
+            matchLabels:
+              app: platform-connector
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
   name: m8-gateway-canary-allow-redis
 spec:
   podSelector:

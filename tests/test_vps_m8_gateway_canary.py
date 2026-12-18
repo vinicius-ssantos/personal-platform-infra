@@ -41,6 +41,16 @@ class GatewayCanaryTests(unittest.TestCase):
         self.data.append({"kind": "Ingress", "metadata": {"name": "public", "namespace": "mcp"}})
         self.reject()
 
+    def test_broad_public_ingress_rejected(self):
+        policy = self.get("NetworkPolicy", "m8-gateway-canary-allow-cloudflared")
+        policy["spec"]["ingress"][0]["from"].append({"namespaceSelector": {}})
+        self.reject()
+
+    def test_rolling_update_over_quota_rejected(self):
+        deployment = self.get("Deployment", "m8-gateway-canary")
+        deployment["spec"]["strategy"]["type"] = "RollingUpdate"
+        self.reject()
+
     def test_mutable_image_rejected(self):
         c = self.get("Deployment", "m8-gateway-canary")["spec"]["template"]["spec"]["containers"][0]
         c["image"] = "central-mcp-gateway:latest"
