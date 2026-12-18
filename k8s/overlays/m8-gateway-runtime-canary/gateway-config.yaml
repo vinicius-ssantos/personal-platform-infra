@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: m8-gateway-canary-config
+data:
+  GATEWAY_APP_NAME: m8-gateway-canary
+  GATEWAY_HOST: 0.0.0.0
+  GATEWAY_PORT: "8080"
+  GATEWAY_ENVIRONMENT: production
+  GATEWAY_PUBLIC_BASE_URL: https://m8-gateway.invalid
+  GATEWAY_OAUTH_ISSUER: https://m8-gateway.invalid
+  GATEWAY_OAUTH_CLIENT_ID: m8-canary-client
+  GATEWAY_OAUTH_DEFAULT_SCOPES: gateway:read offline_access
+  GATEWAY_OAUTH_REFRESH_ENABLED: "true"
+  GATEWAY_TOOL_ALLOWLIST: gateway.status,gateway.upstream_capabilities
+  GATEWAY_UPSTREAM_LIFECYCLE: github:disabled,repo-research:disabled,deploy:disabled,social:disabled,vos:disabled,sandbox:disabled,higgsfield:disabled
+  GATEWAY_UPSTREAM_GITHUB_URL: http://github-unified-mcp.mcp.svc.cluster.local:8765/mcp
+  GATEWAY_UPSTREAM_REPO_RESEARCH_URL: http://repo-research-sidecar.mcp.svc.cluster.local:8081/mcp
+  GATEWAY_OWNER_MODE_ENABLED: "false"
+  GATEWAY_RATE_LIMIT_PER_TOOL_PER_MINUTE: "20"
+  GATEWAY_TRUSTED_PROXY_COUNT: "0"
+  GATEWAY_IDEMPOTENCY_TTL_SECONDS: "60"
