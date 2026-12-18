@@ -43,6 +43,10 @@ def discovery(doc, issuer):
             "authorization code response missing")
     require("authorization_code" in doc.get("grant_types_supported", []),
             "authorization code grant missing")
+    require("refresh_token" in doc.get("grant_types_supported", []),
+            "refresh token grant missing")
+    require("offline_access" in doc.get("scopes_supported", []),
+            "offline_access scope missing")
     require("none" in doc.get("token_endpoint_auth_methods_supported", []),
             "public OAuth client unsupported")
 
