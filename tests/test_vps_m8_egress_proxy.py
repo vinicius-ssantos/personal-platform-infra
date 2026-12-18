@@ -41,6 +41,11 @@ class EgressProxyTests(unittest.TestCase):
         self.get("Deployment", "m8-egress-proxy")["spec"]["template"]["spec"]["containers"][0]["image"] = "ubuntu/squid:latest"
         self.reject()
 
+    def test_proxy_clears_stale_pid_before_foreground_start(self):
+        c = self.get("Deployment", "m8-egress-proxy")["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual(c["command"], ["/bin/sh", "-c"])
+        self.assertIn("rm -f /tmp/squid.pid && exec /usr/sbin/squid -N", c["args"][0])
+
     def test_proxy_public_service(self):
         self.get("Service", "m8-egress-proxy")["spec"]["type"] = "NodePort"
         self.reject()

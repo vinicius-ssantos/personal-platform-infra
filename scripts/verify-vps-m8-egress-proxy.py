@@ -4,7 +4,7 @@ import sys
 import yaml
 
 NS = "mcp"
-PROXY_IMAGE = "localhost/m8-squid-ubuntu@sha256:bbde5c1e9ae54244b43e931298f14b7d9aa3fb9b5499985af6ea4d533b9ec1e1"
+PROXY_IMAGE = "localhost/m8-squid-ubuntu@sha256:0558f275f6b6d0f36bdc0745e06e2625fe335c39e95b7b01baeefed6c3479017"
 CLIENTS = {"github-unified-mcp", "repo-research-sidecar"}
 POLICIES = {
     "allow-platform-ingress",
@@ -89,9 +89,9 @@ def verify(docs):
     c = pod["containers"][0]
     require(c.get("image") == PROXY_IMAGE and len(pod["containers"]) == 1,
             "proxy image must be pinned")
-    require(c.get("command") == ["/usr/sbin/squid"]
-            and c.get("args") == ["-N", "-f", "/etc/squid/squid.conf"],
-            "proxy must run Squid directly in foreground")
+    require(c.get("command") == ["/bin/sh", "-c"]
+            and c.get("args") == ["rm -f /tmp/squid.pid && exec /usr/sbin/squid -N -f /etc/squid/squid.conf"],
+            "proxy must remove stale PID state and exec Squid in foreground")
     require(pod.get("serviceAccountName") == "m8-preview"
             and pod.get("automountServiceAccountToken") is False
             and pod.get("securityContext", {}).get("runAsNonRoot") is True
@@ -100,7 +100,7 @@ def verify(docs):
             and c["securityContext"].get("allowPrivilegeEscalation") is False
             and "ALL" in c["securityContext"].get("capabilities", {}).get("drop", []),
             "proxy hardening missing")
-    require(c.get("resources", {}).get("limits") == {"cpu": "50m", "memory": "128Mi"},
+    require(c.get("resources", {}).get("limits") == {"cpu": "50m", "memory": "256Mi"},
             "unexpected proxy resource limits")
     require(not pod.get("hostNetwork") and not pod.get("imagePullSecrets")
             and all("hostPath" not in v for v in pod.get("volumes", [])),
