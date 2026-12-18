@@ -19,7 +19,8 @@ META = {
     "token_endpoint": ISSUER + "/token",
     "code_challenge_methods_supported": ["S256"],
     "response_types_supported": ["code"],
-    "grant_types_supported": ["authorization_code"],
+    "grant_types_supported": ["authorization_code", "refresh_token"],
+    "scopes_supported": ["workspace:read", "offline_access"],
     "token_endpoint_auth_methods_supported": ["none"],
 }
 TOOLS = [{"name": "fixture.read", "inputSchema": {"type": "object"},
@@ -51,6 +52,10 @@ class Fixture(BaseHTTPRequestHandler):
                 doc["issuer"] = "https://other.invalid"
             if self.server.mode == "pkce":
                 doc["code_challenge_methods_supported"] = ["plain"]
+            if self.server.mode == "no-refresh-grant":
+                doc["grant_types_supported"].remove("refresh_token")
+            if self.server.mode == "no-offline-access":
+                doc["scopes_supported"].remove("offline_access")
             self.respond(200, json.dumps(doc).encode())
         else:
             self.respond(404)
@@ -131,6 +136,12 @@ class ContractTests(unittest.TestCase):
 
     def test_pkce(self):
         self.reject("pkce")
+
+    def test_refresh_grant_required(self):
+        self.reject("no-refresh-grant")
+
+    def test_offline_access_required(self):
+        self.reject("no-offline-access")
 
     def test_public_endpoint(self):
         self.reject("open")
