@@ -24,16 +24,24 @@ fi
 build+=("$root/images/m8-egress-proxy")
 "${build[@]}"
 
+docker_build=(docker buildx build --platform linux/amd64 --provenance=false --sbom=false
+  --output "type=docker,dest=$docker_archive" --tag "$image")
+if [[ -n "${BUILDX_BUILDER:-}" ]]; then
+  docker_build+=(--builder "$BUILDX_BUILDER")
+fi
+docker_build+=("$root/images/m8-egress-proxy")
+"${docker_build[@]}"
+
 expected_revision="${GITHUB_SHA:-}"
 verify=(python3 "$root/scripts/verify-m8-egress-proxy-oci.py"
-  --archive "$archive" --metadata "$metadata" --json-out "$out/oci-verification.json")
+  --archive "$archive" --metadata "$metadata" --docker-archive "$docker_archive"
+  --expected-docker-tag "$image" --json-out "$out/oci-verification.json")
 if [[ -n "$expected_revision" ]]; then
   verify+=(--expected-revision "$expected_revision")
 fi
 "${verify[@]}"
 
-docker load --input "$archive"
-docker save --output "$docker_archive" "$image"
+docker load --input "$docker_archive"
 mkdir -p "$out/trivy-cache" "$out/grype-db"
 : > "$out/trivy.json"
 docker run --rm \

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -40,6 +41,75 @@ def sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def archive_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_docker_archive(path: Path, config_digest: str, expected_config: bytes,
+                          expected_tag: str | None) -> str:
+    with tarfile.open(path, "r:") as docker_tar:
+        members = {}
+        for member in docker_tar.getmembers():
+            name = PurePosixPath(member.name)
+            require(not name.is_absolute() and ".." not in name.parts,
+                    "Docker archive contains an unsafe member path")
+            require(member.name not in members, "Docker archive contains duplicate paths")
+            require(member.isfile() or member.isdir(),
+                    "Docker archive contains a non-regular entry")
+            members[member.name] = member
+
+        manifest_member = members.get("manifest.json")
+        require(manifest_member is not None and manifest_member.isfile(),
+                "Docker archive manifest.json is missing")
+        manifest_stream = docker_tar.extractfile(manifest_member)
+        require(manifest_stream is not None, "Docker archive manifest cannot be read")
+        docker_manifest = json.loads(manifest_stream.read())
+        require(isinstance(docker_manifest, list) and len(docker_manifest) == 1,
+                "expected exactly one image in Docker archive")
+        image = docker_manifest[0]
+        tags = image.get("RepoTags", [])
+        if expected_tag:
+            require(expected_tag in tags, "Docker archive image tag mismatch")
+
+        config_path = image.get("Config", "")
+        config_member = members.get(config_path)
+        require(config_member is not None and config_member.isfile(),
+                "Docker archive image config is missing")
+        config_stream = docker_tar.extractfile(config_member)
+        require(config_stream is not None, "Docker archive image config cannot be read")
+        config_raw = config_stream.read(config_member.size + 1)
+        require(len(config_raw) == config_member.size, "Docker archive image config is truncated")
+        expected_config_hex = config_digest.removeprefix("sha256:")
+        require(sha256(config_raw) == expected_config_hex and config_raw == expected_config,
+                "Docker archive image config differs from the attested OCI manifest")
+        docker_config = parse_json(config_raw, "Docker archive image config")
+        diff_ids = docker_config.get("rootfs", {}).get("diff_ids", [])
+        layers = image.get("Layers", [])
+        require(isinstance(diff_ids, list) and len(diff_ids) == len(layers),
+                "Docker archive layer list does not match config rootfs diff IDs")
+
+        for layer_path, diff_id in zip(layers, diff_ids):
+            layer_member = members.get(layer_path)
+            require(layer_member is not None and layer_member.isfile(),
+                    f"Docker archive layer is missing: {layer_path}")
+            layer_stream = docker_tar.extractfile(layer_member)
+            require(layer_stream is not None, f"Docker archive layer cannot be read: {layer_path}")
+            prefix = layer_stream.read(2)
+            layer_stream.seek(0)
+            unpacked = gzip.GzipFile(fileobj=layer_stream) if prefix == b"\x1f\x8b" else layer_stream
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: unpacked.read(1024 * 1024), b""):
+                digest.update(chunk)
+            require(diff_id == "sha256:" + digest.hexdigest(),
+                    f"Docker archive layer rootfs digest mismatch: {layer_path}")
+
+    return archive_sha256(path)
+
+
 class OciArchive:
     def __init__(self, path: Path):
         self.tar = tarfile.open(path, "r:")
@@ -74,7 +144,8 @@ class OciArchive:
         return raw
 
 
-def verify(archive_path: Path, metadata_path: Path, expected_revision: str | None) -> dict:
+def verify(archive_path: Path, metadata_path: Path, expected_revision: str | None,
+           docker_archive_path: Path | None, expected_docker_tag: str | None) -> dict:
     metadata = parse_json(metadata_path.read_bytes(), "Buildx metadata")
     provenance_meta = metadata.get("buildx.build.provenance", {})
     require(isinstance(provenance_meta, dict), "Buildx provenance metadata missing")
@@ -139,8 +210,8 @@ def verify(archive_path: Path, metadata_path: Path, expected_revision: str | Non
     require(set(predicates) == {SBOM_TYPE, PROVENANCE_TYPE},
             "OCI archive must include SPDX SBOM and SLSA provenance statements")
 
-    archive_hash = hashlib.sha256(archive_path.read_bytes()).hexdigest()
-    return {
+    archive_hash = archive_sha256(archive_path)
+    result = {
         "source_revision": revision,
         "oci_archive_sha256": archive_hash,
         "oci_index_digest": container_digest,
@@ -155,6 +226,11 @@ def verify(archive_path: Path, metadata_path: Path, expected_revision: str | Non
         "buildx_builder_id": provenance_meta.get("builder", {}).get("id", ""),
         "verified": True,
     }
+    if docker_archive_path:
+        result["docker_archive_sha256"] = verify_docker_archive(
+            docker_archive_path, config_desc.get("digest", ""), config_raw, expected_docker_tag)
+        result["docker_archive_rootfs_matches_oci"] = True
+    return result
 
 
 def main() -> int:
@@ -162,11 +238,15 @@ def main() -> int:
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--metadata", type=Path, required=True)
     parser.add_argument("--expected-revision")
+    parser.add_argument("--docker-archive", type=Path)
+    parser.add_argument("--expected-docker-tag")
     parser.add_argument("--json-out", type=Path)
     args = parser.parse_args()
     try:
-        result = verify(args.archive, args.metadata, args.expected_revision)
-    except (InvalidArchive, OSError, tarfile.TarError, KeyError, TypeError, AttributeError) as exc:
+        result = verify(args.archive, args.metadata, args.expected_revision,
+                        args.docker_archive, args.expected_docker_tag)
+    except (InvalidArchive, OSError, tarfile.TarError, gzip.BadGzipFile,
+            EOFError, KeyError, TypeError, AttributeError, json.JSONDecodeError) as exc:
         print(f"M8_EGRESS_PROXY_OCI=FAIL reason={exc}", file=sys.stderr)
         return 1
     rendered = json.dumps(result, sort_keys=True, indent=2) + "\n"
@@ -175,6 +255,7 @@ def main() -> int:
     print("M8_EGRESS_PROXY_OCI=PASS_LOCAL_INTEGRITY")
     print(rendered, end="")
     return 0
+
 
 
 if __name__ == "__main__":
