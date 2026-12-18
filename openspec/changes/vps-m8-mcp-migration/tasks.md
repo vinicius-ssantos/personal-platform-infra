@@ -14,6 +14,7 @@
 - [x] Validar declarativamente UID/GID não-root, seccomp, filesystem read-only, limites e políticas negativas da prévia; 22 testes e server dry-run sem persistência.
 - [x] Comprovar no canário runtime isolado o egress por domínio para GitHub API e o bloqueio de saída direta; ver evidência de 18/12/2026 em `docs/vps-m8-approved-scope-and-preflight.md`.
 - [ ] Qualificar identidade dos workloads e todas as políticas negativas em runtime além do caminho de egress exercitado.
+  - [x] No Gateway canário atual, verificar em runtime token de ServiceAccount não montado e conexão TCP direta a IP público bloqueada (18/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
 - [x] Implementar harness de contratos MCP/OAuth com fixtures, 15/15 testes locais, sem tokens reais nos artefatos.
 - [x] Registrar triagem de segurança e delegar bloqueios upstream (#463, #489, #13).
 - [x] Executar 15 verificacoes OAuth/MCP em imagem publicada Gateway v0.51.2 com credenciais sinteticas.
