@@ -7,6 +7,7 @@ operator's local application data directory, outside the repository.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -46,6 +47,15 @@ ARTIFACTS = (
         "manifest_sha256": "1cd0841f1b67d38efa1fa61e7a4679d2e6fe035fca3bf88e79d05c61e14f22fc",
     },
 )
+
+GATEWAY_REFRESH = {
+    "key": "gateway-v0.53.2",
+    "repository": "vinicius-ssantos/central-mcp-gateway",
+    "source_commit": "ed8eaac07935ea024b1235729c3c8539568192ec",
+    "workflow": ".github/workflows/release.yml",
+    "index_sha256": "3bfa76131527951c1a7505f414d8a6e374e22412c65517e1613a5387138dc29b",
+    "manifest_sha256": "7ecd98f7cd6e92b26482a90338443e2e57cf919077baab92a40cb54577c2a3e1",
+}
 
 
 def sha(raw: bytes) -> str:
@@ -223,13 +233,25 @@ def prepare(item: dict) -> tuple[Path, str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--artifact",
+        choices=[*(item["key"] for item in ARTIFACTS), GATEWAY_REFRESH["key"]],
+        help="prepare one artifact (default: the original three M8 artifacts)",
+    )
+    args = parser.parse_args()
+    selected = (
+        [GATEWAY_REFRESH] if args.artifact == GATEWAY_REFRESH["key"] else
+        [item for item in ARTIFACTS if item["key"] == args.artifact] if args.artifact else
+        list(ARTIFACTS)
+    )
     try:
-        results = [prepare(item) for item in ARTIFACTS]
+        results = [prepare(item) for item in selected]
     except (RuntimeError, ValueError, OSError, json.JSONDecodeError,
             tarfile.TarError, AttributeError, TypeError) as exc:
         print(f"M8_STATEMENTS=BLOCKED reason={exc}")
         return 1
-    for item, (path, digest) in zip(ARTIFACTS, results):
+    for item, (path, digest) in zip(selected, results):
         print(f"{item['key']} statement={path} sha256={digest}")
     print("M8_STATEMENTS=PREPARED_UNSIGNED")
     return 0
