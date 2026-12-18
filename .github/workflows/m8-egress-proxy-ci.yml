@@ -1,0 +1,67 @@
+name: M8 egress proxy qualification
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/m8-egress-proxy-ci.yml"
+      - ".github/workflows/m8-egress-proxy-provenance.yml"
+      - "images/m8-egress-proxy/**"
+      - "k8s/overlays/m8-wave1-egress-proxy/**"
+      - "scripts/run-m8-egress-proxy-qualification.sh"
+      - "scripts/test-m8-squid-acl-runtime.py"
+      - "scripts/verify-m8-egress-proxy-oci.py"
+      - "scripts/verify-m8-egress-proxy-scans.py"
+      - "scripts/verify-vps-m8-egress-proxy.py"
+      - "security/m8-egress-proxy-cve-2026-150246.vex.json"
+      - "tests/test_vps_m8_egress_proxy.py"
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    name: Build, scan and test without publishing the image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Python YAML dependency
+        run: python3 -c 'import yaml; print("PyYAML", yaml.__version__)'
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4.0.1
+
+      - name: Set up pinned Buildx and BuildKit
+        id: buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+        with:
+          version: v0.37.0
+          driver: docker-container
+          driver-opts: image=moby/buildkit@sha256:6c2fa84a6b61ccd72899dde4239f8d5717f05f9a8ca6f3cad185fb1a95a94de3
+
+      - name: Build, validate, scan and exercise the local proxy
+        env:
+          BUILDX_BUILDER: ${{ steps.buildx.outputs.name }}
+        run: bash scripts/run-m8-egress-proxy-qualification.sh
+
+      - name: Preserve qualification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: m8-egress-proxy-pr-${{ github.event.pull_request.number }}
+          path: |
+            ${{ runner.temp }}/m8-egress-proxy/m8-egress-proxy.oci.tar
+            ${{ runner.temp }}/m8-egress-proxy/build-metadata.json
+            ${{ runner.temp }}/m8-egress-proxy/oci-verification.json
+            ${{ runner.temp }}/m8-egress-proxy/trivy.json
+            ${{ runner.temp }}/m8-egress-proxy/grype-raw.json
+            ${{ runner.temp }}/m8-egress-proxy/grype-vex.json
+            ${{ runner.temp }}/m8-egress-proxy/scan-verification.json
+          retention-days: 14
+          if-no-files-found: ignore
