@@ -1,0 +1,67 @@
+{
+  "buildx.build.provenance": {
+    "builder": {
+      "id": ""
+    },
+    "buildType": "https://mobyproject.org/buildkit@v1",
+    "materials": [
+      {
+        "uri": "pkg:docker/docker/buildkit-syft-scanner?digest=sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430\u0026platform=linux%2Famd64",
+        "digest": {
+          "sha256": "a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430"
+        }
+      },
+      {
+        "uri": "pkg:docker/ubuntu?digest=sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd\u0026platform=linux%2Famd64",
+        "digest": {
+          "sha256": "a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd"
+        }
+      }
+    ],
+    "invocation": {
+      "configSource": {
+        "entryPoint": "Dockerfile"
+      },
+      "parameters": {
+        "frontend": "dockerfile.v0",
+        "locals": [
+          {
+            "name": "context"
+          },
+          {
+            "name": "dockerfile"
+          }
+        ],
+        "root": {
+          "configSource": {
+            "path": "Dockerfile"
+          },
+          "request": {
+            "args": {
+              "vcs:localdir:context": "images\\m8-egress-proxy",
+              "vcs:localdir:dockerfile": "images\\m8-egress-proxy",
+              "vcs:revision": "28f61c7eea29ac6d70d337c506a495c685d16146",
+              "vcs:source": "https://github.com/vinicius-ssantos/personal-platform-infra.git"
+            }
+          }
+        },
+        "compatibilityVersion": 30
+      },
+      "environment": {
+        "dockerfileVersion": "1.27.0",
+        "platform": "linux/amd64"
+      }
+    }
+  },
+  "buildx.build.ref": "desktop-linux/desktop-linux/bgpqkqux1mnp3ij5l58c31pa2",
+  "containerimage.descriptor": {
+    "mediaType": "application/vnd.oci.image.index.v1+json",
+    "digest": "sha256:9fa41a30a8d14c21c2764682ed4cd4899df3ed9266f4c79d727aeeb94a562586",
+    "size": 857,
+    "annotations": {
+      "org.opencontainers.image.created": "2026-12-18T01:47:48Z"
+    }
+  },
+  "containerimage.digest": "sha256:9fa41a30a8d14c21c2764682ed4cd4899df3ed9266f4c79d727aeeb94a562586",
+  "image.name": "localhost/m8-squid-ubuntu:7.7-0ubuntu0.26.04.2-pinned-sbom"
+}
