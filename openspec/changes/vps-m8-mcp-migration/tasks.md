@@ -18,6 +18,9 @@
 - [x] Registrar triagem de segurança e delegar bloqueios upstream (#463, #489, #13).
 - [x] Executar 15 verificacoes OAuth/MCP em imagem publicada Gateway v0.51.2 com credenciais sinteticas.
 - [ ] Qualificar metadados e fluxo OAuth real, incluindo cliente público, PKCE, refresh e revogação; provar leitura autorizada GitHub sem ampliar allowlist.
+  - [x] Confirmar conexão OAuth real do ChatGPT ao issuer público M8 com chamada somente leitura `gateway.status` (18/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
+  - [x] Exercitar PKCE, troca/rotação de refresh token e revogação com credenciais sintéticas no runtime Gateway (evidência anterior nesta documentação).
+  - [ ] Demonstrar refresh/revogação através do cliente ChatGPT e leitura autorizada do GitHub por upstream real M8; o Gateway M8 atual reporta todos os upstreams desativados.
 - [ ] Confirmar estratégia de continuidade de sessões, emissor, chaves e clientes OAuth; validar compatibilidade de estado em ambiente isolado.
 - [x] Qualificar M6 e M7 antes da preparação da promoção (issues #7/#8 encerradas).
 - [x] Recoletar quotas/uso por namespace, gerar plano CAS e validar os seis patches com server dry-run (sem aplicar).
