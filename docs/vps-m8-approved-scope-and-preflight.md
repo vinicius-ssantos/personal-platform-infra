@@ -322,4 +322,6 @@ Atualizei somente `Deployment/m8-gateway-canary` para `v0.53.2@sha256:3bfa761315
 
 Público após o rollout: `/readyz` 200; metadata OAuth 200 com issuer `https://m8-gateway.vinissiuss.io`; POST `/mcp` sem bearer 401. Um fluxo OAuth sintético com Origin HTTPS realista passou: authorize 303, login 303 para consent, página de consent 200, aprovação 303 ao callback ChatGPT exato. Isso confirma a correção de origem e o fluxo de login/consentimento no canário, mas não é uma autorização iniciada dentro do app ChatGPT nem prova troca de token/upstream real. O operador pode agora tentar Reconectar no ChatGPT.
 
+A ferramenta Gateway MCP disponível nesta conversa reportou `environment=local`, versão `0.46.3`, com outros upstreams configurados. Essa conexão é distinta de `m8-gateway.vinissiuss.io` e não serve como evidência de autenticação ChatGPT no canário M8.
+
 Trivy 0.77.0 do digest publicado: 0 HIGH/0 CRITICAL. O Grype 0.122.0 não concluiu a atualização inicial da base local e foi interrompido; portanto não registro resultado Grype. M8 continua `NO-GO`: faltam concluir o login real no ChatGPT, OAuth/issuer e upstreams reais autorizados, chamadas privadas permitidas/negadas, egress controlado para serviços, capacidade sustentada, recovery e rollback/continuidade.
