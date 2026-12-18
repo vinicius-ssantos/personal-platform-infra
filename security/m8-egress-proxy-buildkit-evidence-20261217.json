@@ -65,5 +65,28 @@
     "report_sha256": "afe4a59b23564fe6547b4b9dcfce29ee64994d31b03764322a1b19d244c1b7c1",
     "database_metadata": "security/m8-egress-proxy-trivy-db-metadata-20261217.json",
     "database_metadata_sha256": "d8b66e89a022b2ac34ef37bb39fcd139c05af094529662f1b6a816b098147038"
+  },
+  "squid_acl_local_runtime": {
+    "observed_at": "2026-12-18T01:56:59Z",
+    "test_script": "scripts/test-m8-squid-acl-runtime.py",
+    "test_script_sha256": "054c1561abbccbde88529ca0c1db69d933b78e24e7ddd7d769f334e091f340d4",
+    "result": "PASS",
+    "cases": 10,
+    "allowed": [
+      "api.github.com:443",
+      "API.GITHUB.COM:443",
+      "api.github.com.:443 (DNS root-qualified equivalent)"
+    ],
+    "denied": [
+      "sub.api.github.com:443",
+      "api.github.com.evil.example:443",
+      "example.com:443",
+      "api.github.com:444",
+      "140.82.112.5:443",
+      "169.254.169.254:443",
+      "plain GET http://api.github.com"
+    ],
+    "method": "raw local TCP CONNECT/GET requests to a temporary Docker-hosted Squid listener bound to 127.0.0.1; container removed and read back absent",
+    "limitations": "Exercises the Squid process ACL only. Does not validate Kubernetes NetworkPolicy/CNI, cluster DNS, production egress path, OAuth/upstreams, or signed provenance."
   }
 }
