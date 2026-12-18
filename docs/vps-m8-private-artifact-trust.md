@@ -51,7 +51,7 @@ O fix OAuth foi integrado em `central-mcp-gateway` pelo PR [#471](https://github
 | Statement in-toto | `84f529c802fb25be859c986b85ff1cd2fb81b69683a464f24dde6513db0de165` |
 | Trivy 0.77.0, HIGH / CRITICAL | `0 / 0` |
 
-O workflow validou a proveniência BuildKit/SLSA antes de avançar tags; a coleta OCI confirmou índice, manifesto, attestation, SBOM SPDX e proveniência. O statement foi preparado fora do repositório em `%LOCALAPPDATA%\PlatformVpsOperations\m8-signing\evidence\gateway-v0.53.2\`, mas **a assinatura ECDSA offline está pendente de revisão e execução pelo operador**. O helper aceita `--artifact gateway-v0.53.2` para não sobrescrever a evidência assinada de `gateway` v0.51.5. A imagem não deve ser promovida ao canário até o statement ser assinado e verificado.
+O workflow validou a proveniência BuildKit/SLSA antes de avançar tags; a coleta OCI confirmou índice, manifesto, attestation, SBOM SPDX e proveniência. O statement foi preparado, assinado com o certificado ECDSA P-256 pinado e verificado pelo verificador local (`verified=true`). O bundle permanece fora do repositório em `%LOCALAPPDATA%\PlatformVpsOperations\m8-signing\evidence\gateway-v0.53.2\`; somente hashes e coordenadas foram registrados. O helper aceita `--artifact gateway-v0.53.2` sem sobrescrever a evidência assinada de `gateway` v0.51.5.
 
 Os três statements foram conferidos pelo operador e assinados localmente. Os hashes permanecem registrados na tabela; os bytes assinados e as assinaturas foram validados pelo verificador. A chave privada não foi exportada e os bundles não foram commitados. A assinatura aprova os artefatos e coordenadas declarados; não comprova de forma independente a honestidade do workflow/build nem a semântica completa do conteúdo SPDX/SLSA.
 

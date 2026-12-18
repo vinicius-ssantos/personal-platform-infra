@@ -4,7 +4,7 @@ import sys
 import yaml
 
 NS = "mcp"
-IMAGE = "ghcr.io/vinicius-ssantos/central-mcp-gateway:v0.51.5@sha256:5fa796a78e5ddd06733718f3cdb883f5c685ca34a181686e776a575075e8d593"
+IMAGE = "ghcr.io/vinicius-ssantos/central-mcp-gateway:v0.53.2@sha256:3bfa76131527951c1a7505f414d8a6e374e22412c65517e1613a5387138dc29b"
 EXPECTED = {
     ("ConfigMap", "m8-gateway-canary-config"),
     ("Deployment", "m8-gateway-canary"), ("Service", "m8-gateway-canary"),
