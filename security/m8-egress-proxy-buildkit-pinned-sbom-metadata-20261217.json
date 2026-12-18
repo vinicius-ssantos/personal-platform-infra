@@ -40,7 +40,7 @@
             "args": {
               "vcs:localdir:context": "images\\m8-egress-proxy",
               "vcs:localdir:dockerfile": "images\\m8-egress-proxy",
-              "vcs:revision": "28f61c7eea29ac6d70d337c506a495c685d16146",
+              "vcs:revision": "10239769145cc3816361cd77f3dee96cc4d01734",
               "vcs:source": "https://github.com/vinicius-ssantos/personal-platform-infra.git"
             }
           }
@@ -53,15 +53,15 @@
       }
     }
   },
-  "buildx.build.ref": "desktop-linux/desktop-linux/bgpqkqux1mnp3ij5l58c31pa2",
+  "buildx.build.ref": "desktop-linux/desktop-linux/lcoinuuvekwe7fgg713vcs1qm",
   "containerimage.descriptor": {
     "mediaType": "application/vnd.oci.image.index.v1+json",
-    "digest": "sha256:9fa41a30a8d14c21c2764682ed4cd4899df3ed9266f4c79d727aeeb94a562586",
+    "digest": "sha256:633ff4d69eb04d0d4781ac7c0a5b5b2f40613d2b998e489b8adbca9b9ad70833",
     "size": 857,
     "annotations": {
-      "org.opencontainers.image.created": "2026-12-18T01:47:48Z"
+      "org.opencontainers.image.created": "2026-12-18T01:49:29Z"
     }
   },
-  "containerimage.digest": "sha256:9fa41a30a8d14c21c2764682ed4cd4899df3ed9266f4c79d727aeeb94a562586",
-  "image.name": "localhost/m8-squid-ubuntu:7.7-0ubuntu0.26.04.2-pinned-sbom"
+  "containerimage.digest": "sha256:633ff4d69eb04d0d4781ac7c0a5b5b2f40613d2b998e489b8adbca9b9ad70833",
+  "image.name": "localhost/m8-squid-ubuntu:7.7-0ubuntu0.26.04.2"
 }

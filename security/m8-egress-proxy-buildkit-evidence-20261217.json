@@ -19,11 +19,31 @@
   "grype_database": "v6.1.11 built 2026-12-17T06:19:49Z",
   "grype_raw_report": "security/m8-egress-proxy-grype-buildkit-oci-raw-20261217.json",
   "grype_raw_sha256": "8503b715c76f2896fec67b11d24e5609f3e6e9a4d89f556f74d15dd90c0dad30",
-  "grype_raw_findings": {"high": 2, "critical": 0, "medium": 154, "low": 10},
+  "grype_raw_findings": {
+    "high": 2,
+    "critical": 0,
+    "medium": 154,
+    "low": 10
+  },
   "vex": "security/m8-egress-proxy-cve-2026-150246.vex.json",
   "vex_scope": "exact Ubuntu passwd and login.defs package PURLs and versions; fixed status based on Canonical USN-9867-1 and OVAL definition oval:com.ubuntu.resolute:def:20261502460000000",
   "grype_vex_report": "security/m8-egress-proxy-grype-buildkit-oci-vex-20261217.json",
   "grype_vex_report_sha256": "fd6d5173c5b8d111f9bd2c1fefb219cbb19390198b3cb5e7e6df9aaa228b02f0",
-  "grype_vex_findings": {"active_high": 0, "active_critical": 0, "ignored_high": 2, "ignored_reason": "VEX status fixed"},
-  "qualification": "Local build evidence only. BuildKit emitted SBOM and SLSA provenance predicates, but no cryptographic identity/signature; builder id is empty and the SBOM scanner is a floating stable tag. Not independently trusted, not promoted, not imported to VPS."
+  "grype_vex_findings": {
+    "active_high": 0,
+    "active_critical": 0,
+    "ignored_high": 2,
+    "ignored_reason": "VEX status fixed"
+  },
+  "qualification": "Local build evidence only. BuildKit emitted SBOM and SLSA provenance predicates, but no cryptographic identity/signature; builder id is empty and the SBOM scanner is a floating stable tag. Not independently trusted, not promoted, not imported to VPS.",
+  "pinned_generator_clean_build": {
+    "observed_at": "2026-12-18T01:49:29Z",
+    "source_revision": "10239769145cc3816361cd77f3dee96cc4d01734",
+    "oci_archive_sha256": "6720ed7a3db200336275979097de0fab02fdfff8d155f4d05795f071e9b423f9",
+    "oci_index_digest": "sha256:633ff4d69eb04d0d4781ac7c0a5b5b2f40613d2b998e489b8adbca9b9ad70833",
+    "linux_amd64_manifest_digest": "sha256:5a40ada9646f0c7ef66288c72a61a4586d1bf5b781e911fe4f04f904ef2bfe1e",
+    "build_metadata": "security/m8-egress-proxy-buildkit-pinned-sbom-metadata-20261217.json",
+    "build_metadata_sha256": "70a3f14e89d0a672213e600cfaa58eabf18fc10d971814c0674a3d2a9ac28ea9",
+    "signature_present": false
+  }
 }
