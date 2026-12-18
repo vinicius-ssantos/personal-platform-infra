@@ -45,5 +45,25 @@
     "build_metadata": "security/m8-egress-proxy-buildkit-pinned-sbom-metadata-20261217.json",
     "build_metadata_sha256": "70a3f14e89d0a672213e600cfaa58eabf18fc10d971814c0674a3d2a9ac28ea9",
     "signature_present": false
+  },
+  "trivy_recheck": {
+    "observed_at": "2026-12-18T01:52:56Z",
+    "scanner": "aquasec/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c",
+    "scanner_version": "0.77.0",
+    "database_updated_at": "2026-12-17T13:12:33Z",
+    "database_next_update": "2026-12-18T13:12:33Z",
+    "input": "Docker archive exported with docker save after loading the OCI image; the OCI tar itself is unsupported by Trivy 0.77.0",
+    "image_config_digest": "sha256:82f9f38ac81dc4389ce5040b02b1d29730cfc08cabb23fd64e360c26b77953c4",
+    "findings": {
+      "total": 76,
+      "high": 0,
+      "critical": 0,
+      "medium": 67,
+      "low": 9
+    },
+    "report": "security/m8-egress-proxy-trivy-clean-build-20261217.json",
+    "report_sha256": "afe4a59b23564fe6547b4b9dcfce29ee64994d31b03764322a1b19d244c1b7c1",
+    "database_metadata": "security/m8-egress-proxy-trivy-db-metadata-20261217.json",
+    "database_metadata_sha256": "d8b66e89a022b2ac34ef37bb39fcd139c05af094529662f1b6a816b098147038"
   }
 }
