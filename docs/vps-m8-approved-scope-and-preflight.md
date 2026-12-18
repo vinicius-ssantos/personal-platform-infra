@@ -324,4 +324,8 @@ Público após o rollout: `/readyz` 200; metadata OAuth 200 com issuer `https://
 
 A ferramenta Gateway MCP disponível nesta conversa reportou `environment=local`, versão `0.46.3`, com outros upstreams configurados. Essa conexão é distinta de `m8-gateway.vinissiuss.io` e não serve como evidência de autenticação ChatGPT no canário M8.
 
+### OAuth ChatGPT real confirmado — 18/12/2026 21:18 UTC
+
+Após reiniciar a conversa e autorizar o servidor personalizado, a chamada somente leitura `Gateway MCP M8 → gateway.status` respondeu com `service=m8-gateway-canary`, `environment=production`, `version=0.53.2`, `status=ready`, `oauth_enabled=true`, `owner_mode_enabled=false` e `tool_count=73`. Todos os upstreams foram reportados `enabled=false`/`lifecycle=disabled`. Isso confirma que a conexão ChatGPT recebeu e usou autorização OAuth válida contra o canário M8 para uma chamada `gateway.status`. Não comprova OAuth/token de upstream, chamadas privadas reais, egress ou capacidades de serviço. O Gateway MCP local v0.46.3 continua sendo uma conexão distinta. M8 permanece `NO-GO` para os gates restantes.
+
 Trivy 0.77.0 do digest publicado: 0 HIGH/0 CRITICAL. O Grype 0.122.0 não concluiu a atualização inicial da base local e foi interrompido; portanto não registro resultado Grype. M8 continua `NO-GO`: faltam concluir o login real no ChatGPT, OAuth/issuer e upstreams reais autorizados, chamadas privadas permitidas/negadas, egress controlado para serviços, capacidade sustentada, recovery e rollback/continuidade.
