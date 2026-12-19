@@ -52,7 +52,9 @@ def verify_ciphertext(path):
 
 def verify_recovery_home(home, runner=subprocess.run):
     home = Path(home)
-    require(home.is_dir() and not home.is_symlink(), "temporary recovery home unavailable")
+    require(home.exists(), "temporary recovery home path is missing")
+    require(not home.is_symlink(), "temporary recovery home must not be a symlink")
+    require(home.is_dir(), "temporary recovery home is not a directory")
     info = home.stat()
     if os.name == "posix":
         require(info.st_mode & 0o077 == 0,

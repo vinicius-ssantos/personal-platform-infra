@@ -22,6 +22,9 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -m 700 "$work/gnupg"
+gnupg_home="$(realpath -e "$work/gnupg")"
+test -d "$gnupg_home" && test ! -L "$gnupg_home"
+chmod 700 "$gnupg_home"
 python3 - "$vault/.env" "$work/private.asc" <<'PY'
 import base64, pathlib, sys
 source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -29,12 +32,14 @@ name = "VPS_M6_GPG_RECOVERY_PRIVATE_KEY_B64="
 line = next(row for row in source.splitlines() if row.startswith(name))
 pathlib.Path(sys.argv[2]).write_bytes(base64.b64decode(line[len(name):], validate=True))
 PY
-GNUPGHOME="$work/gnupg" gpg --batch --import "$work/private.asc" >/dev/null 2>&1
+GNUPGHOME="$gnupg_home" gpg --batch --import "$work/private.asc" >/dev/null 2>&1
 rm -f -- "$work/private.asc"
-fingerprint="$(GNUPGHOME="$work/gnupg" gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr" {print $10; exit}')"
+fingerprint="$(GNUPGHOME="$gnupg_home" gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr" {print $10; exit}')"
 test "$fingerprint" = 8B7504783D49E6F8B8779A2A35B469F7EAE3226D
 printf 'Recovery key available: %s\n' "$fingerprint"
-GNUPGHOME="$work/gnupg" python3 "$repo/scripts/vps-m8-restore-rdb-local.py" --ciphertext "$ciphertext" --gnupg-home "$work/gnupg"
+test -d "$gnupg_home" && test ! -L "$gnupg_home"
+printf 'Temporary recovery home: ready\n'
+GNUPGHOME="$gnupg_home" python3 "$repo/scripts/vps-m8-restore-rdb-local.py" --ciphertext "$ciphertext" --gnupg-home "$gnupg_home"
 '@
 
 $bashScript | & wsl.exe -d $Distribution --exec bash -s
