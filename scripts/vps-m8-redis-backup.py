@@ -84,8 +84,12 @@ def validate_rdb(data):
 
 def capture_rdb(kubectl=KUBECTL, popen=subprocess.Popen):
     command = kubectl + ["exec", "-n", "mcp", "deployment/" + DEPLOYMENT, "--",
-        "sh", "-ec", 'test -n "$REDIS_PASSWORD"; export REDISCLI_AUTH="$REDIS_PASSWORD"; '
-        'exec redis-cli --no-auth-warning -h 127.0.0.1 -p 6379 --rdb /dev/stdout']
+        "sh", "-ec", 'umask 077; test -n "$REDIS_PASSWORD"; '
+        'snapshot=$(mktemp /dev/shm/m8-gateway-rdb.XXXXXX); '
+        'trap \'rm -f "$snapshot"\' EXIT HUP INT TERM; '
+        'export REDISCLI_AUTH="$REDIS_PASSWORD"; '
+        'redis-cli --no-auth-warning -h 127.0.0.1 -p 6379 --rdb "$snapshot" >/dev/null; '
+        'cat "$snapshot"']
     proc = popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     result = bytearray()
     timer = threading.Timer(60, proc.kill)

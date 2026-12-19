@@ -81,7 +81,10 @@ class M8RedisBackupTests(unittest.TestCase):
         self.assertIn("deployment/m8-gateway-redis", calls[0][0])
         shell = calls[0][0][-1]
         self.assertIn('REDISCLI_AUTH="$REDIS_PASSWORD"', shell)
-        self.assertIn("--rdb /dev/stdout", shell)
+        self.assertIn("mktemp /dev/shm/m8-gateway-rdb.", shell)
+        self.assertIn('--rdb "$snapshot"', shell)
+        self.assertIn('trap \'rm -f "$snapshot"\'', shell)
+        self.assertIn('cat "$snapshot"', shell)
         self.assertIs(calls[0][1]["stderr"], subprocess.DEVNULL)
 
     def test_capture_rejects_failed_remote_command(self):

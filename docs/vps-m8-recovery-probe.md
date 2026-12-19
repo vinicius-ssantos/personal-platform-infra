@@ -40,9 +40,10 @@ The active Gateway uses a separate in-memory Redis and remains untouched.
 
 The isolated Redis test does not capture Gateway data. A separate bounded helper
 [`scripts/vps-m8-redis-backup.py`](../scripts/vps-m8-redis-backup.py) now
-validates the exact Gateway Redis Deployment and its Secret reference, requests
-an RDB over the authenticated loopback Redis CLI stream, caps the snapshot at
-16 MiB, encrypts in process memory to the pinned public recovery fingerprint,
+validates the exact Gateway Redis Deployment and its Secret reference, writes
+an RDB to a mode-0600 file in the Redis container's verified writable `/dev/shm`
+tmpfs, removes it with a shell trap, caps the snapshot at 16 MiB, encrypts in
+process memory to the pinned public recovery fingerprint,
 then uses the existing M6 R2 transport and writer lock to upload one unique
 ciphertext object with a verified GET. It has no code path that prints or stores
 plaintext, reads Secret values on the host, or exports bearer data. The R2
@@ -51,8 +52,10 @@ existing root-only environment file. The installed GPG home is checked to
 contain no private keys; the recipient fingerprint is pinned in the helper.
 
 The helper has not yet been run against the live Gateway Redis. A synthetic
-`redis-cli --rdb /dev/stdout` stream was tested against the isolated recovery
-Redis and only its SHA-256 was emitted. A local metadata-only check found the
+RDB transfer through `/dev/shm` was tested against the isolated recovery Redis
+and only its byte count was emitted. Direct `redis-cli --rdb /dev/stdout` was
+rejected because Redis CLI returned non-zero after writing to a pipe; no object
+was created by that attempt. A local metadata-only check found the
 recovery private key is not imported in the Windows GPG home. The key remains
 in the operator's local vault, outside Git and the VPS. To complete the real
 round trip, the operator must import it into a temporary WSL GPG home using the
