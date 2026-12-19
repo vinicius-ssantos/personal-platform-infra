@@ -160,6 +160,12 @@ def main():
             "rdb_bytes": size, "rdb_sha256": digest.hexdigest(), **counts,
             "container_network": "none", "plaintext_disk": False}, sort_keys=True))
         return 0
+    except ValueError as exc:
+        # Validation messages are fixed safe strings; include them so an
+        # operator can diagnose preflight failures without exposing data.
+        print("FAIL_M8_OAUTH_REDIS_RESTORE phase=" + phase + " reason=" + str(exc),
+              file=sys.stderr)
+        return 1
     except Exception as exc:
         print("FAIL_M8_OAUTH_REDIS_RESTORE phase=" + phase + " type=" + type(exc).__name__,
               file=sys.stderr)
