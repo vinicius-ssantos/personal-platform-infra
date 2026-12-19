@@ -13,3 +13,11 @@ patches:
         path: /spec/template/metadata/annotations
         value:
           m8-recovery-probe: source-seeded
+  - target:
+      kind: Deployment
+      name: m8-recovery-restore
+    patch: |-
+      - op: add
+        path: /spec/template/metadata/annotations
+        value:
+          m8-recovery-probe: r2-round-trip

@@ -114,7 +114,7 @@ spec:
           image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
           imagePullPolicy: IfNotPresent
           command: ["redis-server"]
-          args: ["--bind", "127.0.0.1", "--port", "6379", "--dir", "/data", "--dbfilename", "dump.rdb", "--save", "", "--appendonly", "no", "--protected-mode", "yes"]
+          args: ["--bind", "127.0.0.1", "--port", "6379", "--dir", "/data", "--dbfilename", "r2-restored.rdb", "--save", "", "--appendonly", "no", "--protected-mode", "yes"]
           ports:
             - name: redis
               containerPort: 6379
