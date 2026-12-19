@@ -44,6 +44,12 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
+class CaptureFailure(ValueError):
+    def __init__(self, exit_code):
+        super().__init__("Redis RDB capture failed")
+        self.exit_code = exit_code
+
+
 def verify_deployment(obj):
     meta = obj.get("metadata", {})
     spec = obj.get("spec", {})
@@ -95,7 +101,8 @@ def capture_rdb(kubectl=KUBECTL, popen=subprocess.Popen):
                 raise ValueError("RDB size limit exceeded")
             result.extend(chunk)
         code = proc.wait(timeout=45)
-        require(code == 0, "Redis RDB capture failed")
+        if code != 0:
+            raise CaptureFailure(code)
         validate_rdb(result)
         captured = result
         result = bytearray()
@@ -187,6 +194,8 @@ def main():
         result = "FAIL_M8_REDIS_BACKUP phase=" + phase + " type=" + type(exc).__name__
         if isinstance(exc, ValueError) and str(exc) in SAFE_FAILURE_REASONS:
             result += " reason=" + str(exc).replace(" ", "_")
+        if isinstance(exc, CaptureFailure):
+            result += " exit_code=" + str(exc.exit_code)
         print(result, file=sys.stderr)
         return 1
     finally:
