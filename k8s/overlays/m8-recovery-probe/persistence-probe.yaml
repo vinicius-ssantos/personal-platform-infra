@@ -1,0 +1,142 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: m8-recovery-probe
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-recovery-probe-deny-all
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: m8-recovery-probe
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m8-recovery-source
+  labels:
+    app.kubernetes.io/name: m8-recovery-probe
+    app.kubernetes.io/component: source
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: m8-recovery-source
+  template:
+    metadata:
+      labels:
+        app: m8-recovery-source
+        app.kubernetes.io/name: m8-recovery-probe
+        app.kubernetes.io/component: source
+    spec:
+      serviceAccountName: m8-recovery-probe
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          imagePullPolicy: IfNotPresent
+          command: ["redis-server"]
+          args: ["--bind", "127.0.0.1", "--port", "6379", "--dir", "/data", "--dbfilename", "dump.rdb", "--save", "60", "1", "--appendonly", "no", "--protected-mode", "yes"]
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: source
+              mountPath: /data
+            - name: backup
+              mountPath: /backup
+      volumes:
+        - name: source
+          persistentVolumeClaim:
+            claimName: m8-recovery-source
+        - name: backup
+          persistentVolumeClaim:
+            claimName: m8-recovery-backup
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m8-recovery-restore
+  labels:
+    app.kubernetes.io/name: m8-recovery-probe
+    app.kubernetes.io/component: restore
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: m8-recovery-restore
+  template:
+    metadata:
+      labels:
+        app: m8-recovery-restore
+        app.kubernetes.io/name: m8-recovery-probe
+        app.kubernetes.io/component: restore
+    spec:
+      serviceAccountName: m8-recovery-probe
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          imagePullPolicy: IfNotPresent
+          command: ["redis-server"]
+          args: ["--bind", "127.0.0.1", "--port", "6379", "--dir", "/data", "--dbfilename", "r2-restored.rdb", "--save", "", "--appendonly", "no", "--protected-mode", "yes"]
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: backup
+              mountPath: /data
+              readOnly: true
+      volumes:
+        - name: backup
+          persistentVolumeClaim:
+            claimName: m8-recovery-backup
+            readOnly: true

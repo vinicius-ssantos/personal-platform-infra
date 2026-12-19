@@ -38,6 +38,21 @@ O helper `scripts/prepare-vps-m8-release-statements.py` coleta os bytes OCI pelo
 | GitHub MCP | `72dbc348c57efeaa56117cbd4f2dca5817c915e3` | `.github/workflows/release.yml` | `e99fd1638bf48af76533e6ac42177f2e84d57357e25c9023e2490b456cc8b52e` |
 | Repo Research | `1747f54d3b455788af596c9a02f425af37f12c38` | `.github/workflows/publish-ghcr.yml` | `777f144edb262fdd0c3e8cd2639641d360eaaa4c3c08215fbd9bd7a3644c9e18` |
 
+## Refresh do Gateway canário — 18/12/2026
+
+O fix OAuth foi integrado em `central-mcp-gateway` pelo PR [#471](https://github.com/vinicius-ssantos/central-mcp-gateway/pull/471), commit `d438885724a301ca2741568fd9e28f894044eb85`. O primeiro release `v0.53.1` não foi promovido: Trivy 0.77.0 identificou três ocorrências HIGH de CVE-2026-124747 no BusyBox base. O PR [#472](https://github.com/vinicius-ssantos/central-mcp-gateway/pull/472) fixou `busybox=1.38.0-r13`; o release `v0.53.2` foi publicado pelo workflow oficial após CI e scan de segredos passarem.
+
+| Campo | Valor |
+|---|---|
+| Commit-fonte do release | `ed8eaac07935ea024b1235729c3c8539568192ec` |
+| Imagem | `ghcr.io/vinicius-ssantos/central-mcp-gateway:v0.53.2` |
+| Índice OCI | `sha256:3bfa76131527951c1a7505f414d8a6e374e22412c65517e1613a5387138dc29b` |
+| Manifest `linux/amd64` | `sha256:7ecd98f7cd6e92b26482a90338443e2e57cf919077baab92a40cb54577c2a3e1` |
+| Statement in-toto | `84f529c802fb25be859c986b85ff1cd2fb81b69683a464f24dde6513db0de165` |
+| Trivy 0.77.0, HIGH / CRITICAL | `0 / 0` |
+
+O workflow validou a proveniência BuildKit/SLSA antes de avançar tags; a coleta OCI confirmou índice, manifesto, attestation, SBOM SPDX e proveniência. O statement foi preparado, assinado com o certificado ECDSA P-256 pinado e verificado pelo verificador local (`verified=true`). O bundle permanece fora do repositório em `%LOCALAPPDATA%\PlatformVpsOperations\m8-signing\evidence\gateway-v0.53.2\`; somente hashes e coordenadas foram registrados. O helper aceita `--artifact gateway-v0.53.2` sem sobrescrever a evidência assinada de `gateway` v0.51.5.
+
 Os três statements foram conferidos pelo operador e assinados localmente. Os hashes permanecem registrados na tabela; os bytes assinados e as assinaturas foram validados pelo verificador. A chave privada não foi exportada e os bundles não foram commitados. A assinatura aprova os artefatos e coordenadas declarados; não comprova de forma independente a honestidade do workflow/build nem a semântica completa do conteúdo SPDX/SLSA.
 
 Para repetir a assinatura e verificação no Windows, execute `pwsh -NoProfile -File "C:\Users\vinicius\Documents\workspace\personal-platform-infra-m8-execution-20261217\scripts\sign-vps-m8-prepared-releases.ps1"` numa sessão PowerShell do mesmo usuário Windows que contém o certificado. O script revalida os três hashes, pede a confirmação digitada `SIGN M8 RELEASES`, assina pelo Certificate Store sem exportar a chave e verifica cada assinatura contra os bytes OCI coletados.

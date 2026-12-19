@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: m8-gateway-canary
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-gateway-canary-deny-all
+spec:
+  podSelector:
+    matchLabels:
+      m8-candidate: "true"
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-gateway-canary-allow-cloudflared
+spec:
+  podSelector:
+    matchLabels:
+      app: m8-gateway-canary
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: edge-connector
+          podSelector:
+            matchLabels:
+              app: platform-connector
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-gateway-canary-allow-redis
+spec:
+  podSelector:
+    matchLabels:
+      app: m8-gateway-canary
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: m8-gateway-redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-gateway-canary-redis-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: m8-gateway-redis
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: m8-gateway-canary
+      ports:
+        - protocol: TCP
+          port: 6379

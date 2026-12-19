@@ -1,0 +1,76 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Private read-only end-to-end M8 canary; no public route changes.
+namespace: mcp
+resources:
+  - ../m8-wave1-egress-proxy
+  - ../m8-gateway-runtime-canary
+  - gateway-upstream-networkpolicies.yaml
+patches:
+  - target:
+      kind: ConfigMap
+      name: github-unified-mcp-config
+    patch: |-
+      - op: replace
+        path: /data/GITHUB_ALLOWED_REPOS
+        value: vinicius-ssantos/test-repo-delete-me
+  - target:
+      kind: Deployment
+      name: github-unified-mcp
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name
+        value: m8-runtime-github-canary
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
+        value: m8-runtime-github-canary
+      - op: add
+        path: /spec/strategy
+        value:
+          type: Recreate
+  - target:
+      kind: Deployment
+      name: repo-research-sidecar
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/3/valueFrom/secretKeyRef/name
+        value: m8-runtime-research-canary
+      - op: replace
+        path: /spec/template/spec/containers/0/env/4/value
+        value: '["vinicius-ssantos/test-repo-delete-me"]'
+      - op: replace
+        path: /spec/template/spec/containers/0/env/5/valueFrom/secretKeyRef/name
+        value: m8-runtime-research-canary
+      - op: add
+        path: /spec/strategy
+        value:
+          type: Recreate
+  - target:
+      kind: ConfigMap
+      name: m8-gateway-canary-config
+    patch: |-
+      - op: replace
+        path: /data/GATEWAY_OAUTH_DEFAULT_SCOPES
+        value: gateway:read github:read repo:read repo-research:read offline_access
+      - op: replace
+        path: /data/GATEWAY_TOOL_ALLOWLIST
+        value: gateway.status,gateway.upstream_capabilities,gateway.search_discovered_tools,gateway.get_discovered_tool,github.search_issues,repo.search,repo.fetch,repo.repository_overview,repo.list_files
+      - op: replace
+        path: /data/GATEWAY_UPSTREAM_LIFECYCLE
+        value: github:required,repo-research:required,deploy:disabled,social:disabled,vos:disabled,sandbox:disabled,higgsfield:disabled
+      - op: add
+        path: /data/GATEWAY_ALLOW_PRIVATE_UPSTREAM_URLS
+        value: "true"
+  - target:
+      kind: Deployment
+      name: m8-gateway-canary
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/8/valueFrom/secretKeyRef/name
+        value: m8-gateway-upstream-auth
+      - op: replace
+        path: /spec/template/spec/containers/0/env/7/valueFrom/secretKeyRef/name
+        value: m8-gateway-upstream-auth
+      - op: replace
+        path: /spec/template/spec/containers/0/env/11/valueFrom/secretKeyRef/name
+        value: m8-gateway-upstream-auth

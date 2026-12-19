@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: m8-gateway-canary
+spec:
+  type: ClusterIP
+  selector:
+    app: m8-gateway-canary
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

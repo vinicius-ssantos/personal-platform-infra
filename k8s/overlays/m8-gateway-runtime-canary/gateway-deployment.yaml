@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m8-gateway-canary
+  labels:
+    app: m8-gateway-canary
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: m8-gateway-canary
+  template:
+    metadata:
+      labels:
+        app: m8-gateway-canary
+        m8-candidate: "true"
+    spec:
+      serviceAccountName: m8-gateway-canary
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: ghcr.io/vinicius-ssantos/central-mcp-gateway:v0.53.2@sha256:3bfa76131527951c1a7505f414d8a6e374e22412c65517e1613a5387138dc29b
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: m8-gateway-canary-config
+          env:
+            - name: GATEWAY_PUBLIC_BEARER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_PUBLIC_BEARER_TOKEN
+            - name: GATEWAY_OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_OAUTH_CLIENT_SECRET
+            - name: GATEWAY_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_SESSION_SECRET
+            - name: GATEWAY_OWNER_LOGIN_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_OWNER_LOGIN_PASSWORD_HASH
+            - name: GATEWAY_METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_METRICS_TOKEN
+            - name: GATEWAY_REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_REDIS_URL
+            - name: GATEWAY_OAUTH_ALLOWED_REDIRECT_URIS
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_OAUTH_ALLOWED_REDIRECT_URIS
+            - name: GATEWAY_MCP_BEARER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_MCP_BEARER_TOKEN
+            - name: GATEWAY_GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_GITHUB_TOKEN
+            - name: GATEWAY_DEPLOY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_DEPLOY_API_KEY
+            - name: GATEWAY_SOCIAL_ACCESS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_SOCIAL_ACCESS_TOKEN
+            - name: GATEWAY_REPO_RESEARCH_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: m8-gateway-canary-secrets
+                  key: GATEWAY_REPO_RESEARCH_API_KEY
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              cpu: 150m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
