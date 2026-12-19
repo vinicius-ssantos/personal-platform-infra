@@ -23,6 +23,10 @@ SECRET_NAME = "m8-gateway-canary-secrets"
 RECIPIENT_RE = re.compile(r"^(?:[0-9A-F]{40}|[0-9A-F]{64})$")
 RECOVERY_RECIPIENT = "8B7504783D49E6F8B8779A2A35B469F7EAE3226D"
 KUBECTL = ["/usr/local/bin/k3s", "kubectl"]
+SAFE_FAILURE_REASONS = {
+    "RDB size limit exceeded", "Redis RDB capture failed",
+    "RDB size outside the safe bound", "invalid RDB header",
+}
 
 
 def _m6_helpers(helper_path):
@@ -180,8 +184,10 @@ def main():
                 "r2_roundtrip_verified": True}, sort_keys=True))
         return 0
     except Exception as exc:
-        print("FAIL_M8_REDIS_BACKUP phase=" + phase + " type=" + type(exc).__name__,
-              file=sys.stderr)
+        result = "FAIL_M8_REDIS_BACKUP phase=" + phase + " type=" + type(exc).__name__
+        if isinstance(exc, ValueError) and str(exc) in SAFE_FAILURE_REASONS:
+            result += " reason=" + str(exc).replace(" ", "_")
+        print(result, file=sys.stderr)
         return 1
     finally:
         data = encrypted = None
