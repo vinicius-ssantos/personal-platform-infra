@@ -15,20 +15,24 @@
 - [x] Comprovar no canário runtime isolado o egress por domínio para GitHub API e o bloqueio de saída direta; ver evidência de 18/12/2026 em `docs/vps-m8-approved-scope-and-preflight.md`.
 - [ ] Qualificar identidade dos workloads e todas as políticas negativas em runtime além do caminho de egress exercitado.
   - [x] No Gateway canário atual, verificar em runtime token de ServiceAccount não montado e conexão TCP direta a IP público bloqueada (18/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
+  - [x] Revalidar nos sete Pods M8 atuais `automountServiceAccountToken=false`, `runAsNonRoot=true`, rootfs somente leitura e `allowPrivilegeEscalation=false`; o gate agregado de todas as negativas de política permanece aberto (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
 - [x] Implementar harness de contratos MCP/OAuth com fixtures, 15/15 testes locais, sem tokens reais nos artefatos.
 - [x] Registrar triagem de segurança e delegar bloqueios upstream (#463, #489, #13).
 - [x] Executar 15 verificacoes OAuth/MCP em imagem publicada Gateway v0.51.2 com credenciais sinteticas.
 - [ ] Qualificar metadados e fluxo OAuth real, incluindo cliente público, PKCE, refresh e revogação; provar leitura autorizada GitHub sem ampliar allowlist.
   - [x] Confirmar conexão OAuth real do ChatGPT ao issuer público M8 com chamada somente leitura `gateway.status` (18/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
   - [x] Exercitar PKCE, troca/rotação de refresh token e revogação com credenciais sintéticas no runtime Gateway (evidência anterior nesta documentação).
-  - [ ] Demonstrar refresh/revogação através do cliente ChatGPT e leitura autorizada do GitHub por upstream real M8; o Gateway M8 atual reporta todos os upstreams desativados.
+  - [x] Registrar revogação real iniciada pelo cliente ChatGPT e marcador de família revogada no Redis; validar leitura privada autorizada e negação fora da allowlist por upstream real M8 (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
+  - [ ] Confirmar que o cliente OAuth permanece válido e consegue consultar o Gateway após rollback; tentativa nesta sessão retornou `UNAUTHORIZED`/`oauth_token_invalid_grant` e não comprovou o endpoint M8.
 - [ ] Confirmar estratégia de continuidade de sessões, emissor, chaves e clientes OAuth; validar compatibilidade de estado em ambiente isolado.
 - [x] Qualificar M6 e M7 antes da preparação da promoção (issues #7/#8 encerradas).
 - [x] Recoletar quotas/uso por namespace, gerar plano CAS e validar os seis patches com server dry-run (sem aplicar).
-- [ ] Demonstrar carga sustentada e margem ativa; qualificar canal de recuperação antes de promover workloads.
-- [ ] Homologar GitHub e Repo Research privados; testar chamadas autorizadas e negações.
-- [ ] Homologar Gateway candidato com upstreams reais autorizados, sem alterar a rota atual.
+- [ ] Demonstrar carga sustentada e margem ativa; o probe de 29m46s a 16 chamadas/min teve 3 erros em 480, embora o diagnóstico de 6 minutos tenha passado 96/96. Não aprovado; ver evidência de 19/12/2026 em `docs/vps-m8-approved-scope-and-preflight.md`.
+- [x] Qualificar canal de recuperação do Redis OAuth real com captura cifrada off-host e restore isolado sem rede; agregados de revogação conferidos (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
+- [x] Homologar GitHub e Repo Research privados; chamadas autorizadas ao fixture e negativas fora da allowlist verificadas no Gateway M8 (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
+- [x] Homologar Gateway candidato com upstreams reais autorizados via `gateway.status`/capabilities internos e chamada privada permitida, sem alterar a rota atual (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
 - [x] Excluir sandbox/workspace da migração M8 e registrar que permanecem locais até existir worker privado qualificado.
-- [ ] Ensaiar troca e retorno de rota, verificar clientes OAuth e catálogo, registrar evidência sanitizada.
+- [x] Ensaiar tecnicamente retorno da rota do túnel e confirmar `readyz`/discovery após rollback (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
+- [ ] Verificar continuidade do cliente OAuth e catálogo após troca/retorno da rota; falta uma chamada autenticada do cliente M8 atual.
 - [x] Reconciliar upstreams desabilitados e documentar exclusões/qualificação futura no escopo aprovado.
 - [ ] Fechar M8 somente após aceite integral de todos os gates restantes.
