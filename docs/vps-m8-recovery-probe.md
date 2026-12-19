@@ -70,5 +70,13 @@ vault, outside Git and the VPS. To complete the real round trip, the operator
 must import it into a temporary WSL GPG home using the existing local
 `RECOVERY.md` procedure; no key or `.env` value should be sent here. The
 encrypted R2 object can then be downloaded and restored into an isolated,
-network-denied Redis target using that temporary home. This is needed to
-verify the actual OAuth revocation state survives backup and restore.
+network-denied Redis target using that temporary home. The local runner
+[`scripts/vps-m8-restore-rdb-local.py`](../scripts/vps-m8-restore-rdb-local.py)
+checks the ciphertext hash and temporary home's pinned fingerprint, then
+streams GPG plaintext directly into a disposable Docker Redis container. That
+container has `--network none`, a read-only root filesystem and a 32 MiB `/data`
+tmpfs; the runner removes it on success or failure and emits only aggregate
+OAuth key counts. It requires zero active refresh grants and at least one
+revoked family. The synthetic local Docker-to-tmpfs restore path passed with a
+marker fixture. Restoring the actual RDB and checking its revocation aggregates
+still awaits temporary WSL import of the operator's recovery key.
