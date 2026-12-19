@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Restore one encrypted M8 OAuth Redis RDB into a disposable no-network Docker container."""
 import argparse
+import base64
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 IMAGE = "redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
@@ -16,6 +19,7 @@ EXPECTED_CIPHERTEXT_BYTES = 1061
 EXPECTED_CIPHERTEXT_SHA256 = "1aa3c49045135fb53174dca2b8909d60cd8e6293a3bd656256680fc495eb4cbf"
 EXPECTED_RDB_SHA256 = "52e8c829a1d687240afd21e028616f9db54d7c4bba6f02e83a036864b34da9f6"
 RECOVERY_FINGERPRINT = "8B7504783D49E6F8B8779A2A35B469F7EAE3226D"
+RECOVERY_KEY_ENV = "VPS_M6_GPG_RECOVERY_PRIVATE_KEY_B64"
 MAX_RDB = 16 * 1024 * 1024
 FPR = re.compile(r"^[0-9A-F]{40}$")
 COUNT_LUA = (
@@ -30,6 +34,56 @@ COUNT_LUA = (
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def read_recovery_key_from_env(path):
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        matches = [line[len(RECOVERY_KEY_ENV) + 1:]
+                   for line in lines if line.startswith(RECOVERY_KEY_ENV + "=")]
+        require(len(matches) == 1, "recovery key setting missing or duplicated")
+        return base64.b64decode(matches[0], validate=True)
+    except (OSError, UnicodeError, ValueError):
+        raise ValueError("unable to load local recovery key setting") from None
+
+
+def import_recovery_home(env_file):
+    key_data = read_recovery_key_from_env(env_file)
+    root = Path(tempfile.mkdtemp(prefix="vps-m6-recovery.", dir="/dev/shm"))
+    os.chmod(root, 0o700)
+    home = root / "gnupg"
+    home.mkdir(mode=0o700)
+    os.chmod(home, 0o700)
+    key_file = root / "private.asc"
+    try:
+        key_file.write_bytes(key_data)
+        os.chmod(key_file, 0o600)
+        subprocess.run(["gpg", "--homedir", str(home), "--batch", "--import",
+                        str(key_file)], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=30, check=True)
+    except Exception:
+        shutil.rmtree(root, ignore_errors=True)
+        raise ValueError("local recovery key import failed") from None
+    finally:
+        key_data = b""
+        try:
+            key_file.unlink()
+        except FileNotFoundError:
+            pass
+    return root, home
+
+
+def cleanup_recovery_home(root, home):
+    if home is not None:
+        try:
+            subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "gpg-agent"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10, check=False)
+        except Exception:
+            pass
+    if root is not None and root.parent == Path("/dev/shm") \
+            and root.name.startswith("vps-m6-recovery."):
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def verify_ciphertext(path):
@@ -91,17 +145,30 @@ def parse_counts(raw):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ciphertext", required=True, type=Path)
-    parser.add_argument("--gnupg-home", required=True, type=Path)
+    home_group = parser.add_mutually_exclusive_group(required=True)
+    home_group.add_argument("--gnupg-home", type=Path,
+                            help="existing temporary GPG home containing the pinned key")
+    home_group.add_argument("--env-file", type=Path,
+                            help="local vault env file; key is imported in RAM and never printed")
     parser.add_argument("--docker", default="/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe")
     args = parser.parse_args()
     phase = "preflight"
     name = "m8-oauth-redis-restore-" + secrets.token_hex(5)
     created = False
+    recovery_root = recovery_home = None
     gpg = sink = None
     try:
         require(Path(args.docker).is_file(), "Docker Desktop CLI unavailable in WSL")
         ciphertext = verify_ciphertext(args.ciphertext)
-        home = verify_recovery_home(args.gnupg_home)
+        if args.env_file:
+            phase = "key_import"
+            recovery_root, recovery_home = import_recovery_home(args.env_file)
+            home = recovery_home
+        else:
+            home = args.gnupg_home
+        phase = "recovery_key_check"
+        home = verify_recovery_home(home)
+        print("Recovery key verified: " + RECOVERY_FINGERPRINT)
         subprocess.run([args.docker, "image", "inspect", IMAGE],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        timeout=30, check=True)
@@ -180,6 +247,7 @@ def main():
         if created:
             subprocess.run([args.docker, "rm", "-f", name], stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL, timeout=30, check=False)
+        cleanup_recovery_home(recovery_root, recovery_home)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import importlib.util
+import base64
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +12,27 @@ spec.loader.exec_module(restore)
 
 
 class M8LocalRestoreTests(unittest.TestCase):
+    def test_recovery_key_env_reads_only_the_named_setting(self):
+        key = b"synthetic-key-material"
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text(
+                "TOKEN_METADATA=not-read\n"
+                "TOKEN_CONTENT=not-read\n"
+                + restore.RECOVERY_KEY_ENV + "=" + base64.b64encode(key).decode() + "\n",
+                encoding="utf-8")
+            self.assertEqual(restore.read_recovery_key_from_env(env_file), key)
+
+    def test_recovery_key_env_rejects_duplicate_setting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            encoded = base64.b64encode(b"synthetic").decode()
+            env_file.write_text(
+                f"{restore.RECOVERY_KEY_ENV}={encoded}\n"
+                f"{restore.RECOVERY_KEY_ENV}={encoded}\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unable to load"):
+                restore.read_recovery_key_from_env(env_file)
+
     def test_aggregate_requires_revocation_and_no_active_refresh(self):
         self.assertEqual(restore.parse_counts(b"1|0|1"), {
             "access_tokens": 1, "active_refresh_grants": 0, "revoked_families": 1})
