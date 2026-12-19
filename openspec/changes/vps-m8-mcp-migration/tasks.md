@@ -27,7 +27,7 @@
 - [ ] Confirmar estratégia de continuidade de sessões, emissor, chaves e clientes OAuth; validar compatibilidade de estado em ambiente isolado.
 - [x] Qualificar M6 e M7 antes da preparação da promoção (issues #7/#8 encerradas).
 - [x] Recoletar quotas/uso por namespace, gerar plano CAS e validar os seis patches com server dry-run (sem aplicar).
-- [ ] Demonstrar carga sustentada e margem ativa; o probe de 29m46s a 16 chamadas/min teve 3 erros em 480, embora o diagnóstico de 6 minutos tenha passado 96/96. Não aprovado; ver evidência de 19/12/2026 em `docs/vps-m8-approved-scope-and-preflight.md`.
+- [x] Demonstrar carga sustentada e margem ativa para o perfil inicial somente leitura (4 clientes, 16 chamadas/min por 30 min): reensaio 480/480, zero erros, p95 349,7ms, p99 486,7ms; headroom readback de quota 150m CPU/384Mi memória em limits (19/12/2026). O ensaio anterior 3/480 segue preservado; isto não qualifica produção geral nem escrita. Ver `docs/vps-m8-approved-scope-and-preflight.md`.
 - [x] Qualificar canal de recuperação do Redis OAuth real com captura cifrada off-host e restore isolado sem rede; agregados de revogação conferidos (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
 - [x] Homologar GitHub e Repo Research privados; chamadas autorizadas ao fixture e negativas fora da allowlist verificadas no Gateway M8 (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
 - [x] Homologar Gateway candidato com upstreams reais autorizados via `gateway.status`/capabilities internos e chamada privada permitida, sem alterar a rota atual (19/12/2026; evidência em `docs/vps-m8-approved-scope-and-preflight.md`).
