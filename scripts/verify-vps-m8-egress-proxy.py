@@ -4,7 +4,7 @@ import sys
 import yaml
 
 NS = "mcp"
-PROXY_IMAGE = "localhost/m8-squid-ubuntu@sha256:0558f275f6b6d0f36bdc0745e06e2625fe335c39e95b7b01baeefed6c3479017"
+PROXY_IMAGE = "localhost/m8-squid-ubuntu:7.7-0ubuntu0.26.04.2-ci@sha256:0558f275f6b6d0f36bdc0745e06e2625fe335c39e95b7b01baeefed6c3479017"
 CLIENTS = {"github-unified-mcp", "repo-research-sidecar"}
 POLICIES = {
     "allow-platform-ingress",

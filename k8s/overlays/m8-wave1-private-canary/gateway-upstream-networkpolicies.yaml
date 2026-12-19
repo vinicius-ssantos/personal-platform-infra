@@ -1,0 +1,60 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-gateway-canary-allow-upstreams
+spec:
+  podSelector:
+    matchLabels:
+      app: m8-gateway-canary
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: github-unified-mcp
+      ports:
+        - protocol: TCP
+          port: 8765
+    - to:
+        - podSelector:
+            matchLabels:
+              app: repo-research-sidecar
+      ports:
+        - protocol: TCP
+          port: 8081
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-github-upstream-allow-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app: github-unified-mcp
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: m8-gateway-canary
+      ports:
+        - protocol: TCP
+          port: 8765
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: m8-research-upstream-allow-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app: repo-research-sidecar
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: m8-gateway-canary
+      ports:
+        - protocol: TCP
+          port: 8081
