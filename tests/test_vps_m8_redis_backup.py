@@ -1,5 +1,7 @@
 import io
+import hashlib
 import importlib.util
+import tempfile
 import subprocess
 import unittest
 from pathlib import Path
@@ -46,6 +48,20 @@ class FakeProcess:
 
     def kill(self):
         self.code = -9
+
+
+class FakeR2Body(io.BytesIO):
+    pass
+
+
+class FakeR2Client:
+    def __init__(self, data, digest=None):
+        self.data = data
+        self.digest = digest or hashlib.sha256(data).hexdigest()
+
+    def get_object(self, Bucket, Key):
+        return {"Body": FakeR2Body(self.data), "ContentLength": len(self.data),
+                "Metadata": {"sha256": self.digest, "scope": "m8-gateway-redis"}}
 
 
 class M8RedisBackupTests(unittest.TestCase):
@@ -113,6 +129,42 @@ class M8RedisBackupTests(unittest.TestCase):
     def test_encrypt_rejects_unknown_recipient(self):
         with self.assertRaisesRegex(ValueError, "invalid recovery recipient"):
             backup.encrypt_rdb(RDB, "/keyring", "bad", lambda *a, **k: None)
+
+    def test_download_checks_hash_and_writes_only_ciphertext(self):
+        object_key = "vps-m6/recovery/m8-gateway-redis/20261219T050045Z-" + "a" * 32 + ".rdb.gpg"
+        ciphertext = b"encrypted-only"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            directory.chmod(0o700)
+            destination = directory / "backup.rdb.gpg"
+            result = backup.download_ciphertext(FakeR2Client(ciphertext), "bucket",
+                object_key, destination, lambda p: p.resolve())
+            self.assertEqual(destination.read_bytes(), ciphertext)
+            self.assertEqual(result["sha256"], hashlib.sha256(ciphertext).hexdigest())
+            self.assertEqual(result["bytes"], len(ciphertext))
+
+    def test_download_rejects_hash_mismatch_and_removes_partial_file(self):
+        object_key = "vps-m6/recovery/m8-gateway-redis/20261219T050045Z-" + "a" * 32 + ".rdb.gpg"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            directory.chmod(0o700)
+            destination = directory / "backup.rdb.gpg"
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                backup.download_ciphertext(FakeR2Client(b"cipher", "0" * 64), "bucket",
+                    object_key, destination, lambda p: p.resolve())
+            self.assertFalse(destination.exists())
+
+    def test_download_does_not_overwrite_existing_file(self):
+        object_key = "vps-m6/recovery/m8-gateway-redis/20261219T050045Z-" + "a" * 32 + ".rdb.gpg"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            directory.chmod(0o700)
+            destination = directory / "backup.rdb.gpg"
+            destination.write_bytes(b"keep")
+            with self.assertRaises(FileExistsError):
+                backup.download_ciphertext(FakeR2Client(b"cipher"), "bucket",
+                    object_key, destination, lambda p: p.resolve())
+            self.assertEqual(destination.read_bytes(), b"keep")
 
 
 if __name__ == "__main__":

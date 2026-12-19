@@ -22,6 +22,8 @@ DEPLOYMENT = "m8-gateway-redis"
 SECRET_NAME = "m8-gateway-canary-secrets"
 RECIPIENT_RE = re.compile(r"^(?:[0-9A-F]{40}|[0-9A-F]{64})$")
 RECOVERY_RECIPIENT = "8B7504783D49E6F8B8779A2A35B469F7EAE3226D"
+OBJECT_RE = re.compile(r"^vps-m6/recovery/m8-gateway-redis/\d{8}T\d{6}Z-[0-9a-f]{32}\.rdb\.gpg$")
+SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 KUBECTL = ["/usr/local/bin/k3s", "kubectl"]
 SAFE_FAILURE_REASONS = {
     "RDB size limit exceeded", "Redis RDB capture failed",
@@ -144,11 +146,71 @@ def encrypt_rdb(data, keyring, recipient, runner=subprocess.run):
     return encrypted
 
 
+def download_ciphertext(client, bucket, object_key, destination, private_dir):
+    require(OBJECT_RE.fullmatch(object_key) is not None, "invalid M8 recovery object key")
+    parent = private_dir(destination.parent)
+    target = parent / destination.name
+    require(target.parent == parent and not target.is_symlink(),
+            "unsafe ciphertext destination")
+    response = client.get_object(Bucket=bucket, Key=object_key)
+    body = response.get("Body")
+    fd = None
+    created = False
+    try:
+        size = response.get("ContentLength")
+        metadata = response.get("Metadata", {})
+        expected = metadata.get("sha256") if isinstance(metadata, dict) else None
+        require(type(size) is int and 0 < size <= MAX_CIPHERTEXT,
+                "ciphertext object size outside bound")
+        require(isinstance(expected, str) and SHA_RE.fullmatch(expected)
+                and metadata.get("scope") == "m8-gateway-redis",
+                "ciphertext metadata mismatch")
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+                     getattr(os, "O_NOFOLLOW", 0),
+                     0o600)
+        created = True
+        digest = hashlib.sha256()
+        count = 0
+        while True:
+            chunk = body.read(min(1024 * 1024, size - count + 1))
+            if not chunk:
+                break
+            count += len(chunk)
+            require(count <= size, "ciphertext response exceeds declared size")
+            digest.update(chunk)
+            view = memoryview(chunk)
+            while view:
+                written = os.write(fd, view)
+                view = view[written:]
+        require(count == size and digest.hexdigest() == expected,
+                "ciphertext digest mismatch")
+        os.fsync(fd)
+        return {"object": object_key, "bytes": count, "sha256": expected}
+    except Exception:
+        if fd is not None:
+            os.close(fd)
+            fd = None
+        if created:
+            try:
+                os.unlink(target)
+            except FileNotFoundError:
+                pass
+        raise
+    finally:
+        if fd is not None:
+            os.close(fd)
+        if body is not None:
+            body.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--execute-live-capture", action="store_true", required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--execute-live-capture", action="store_true")
+    action.add_argument("--download-ciphertext", metavar="OBJECT_KEY")
+    parser.add_argument("--destination", type=Path)
     parser.add_argument("--writer-state-dir", type=Path, required=True)
-    parser.add_argument("--public-keyring", type=Path, required=True)
+    parser.add_argument("--public-keyring", type=Path)
     parser.add_argument("--m6-helper", type=Path, required=True)
     args = parser.parse_args()
     os.umask(0o077)
@@ -157,15 +219,27 @@ def main():
     try:
         require(os.geteuid() == 0 and socket.gethostname().split(".")[0] == HOST,
                 "capture must run as root on the designated VPS")
-        require(RECIPIENT_RE.fullmatch(RECOVERY_RECIPIENT) is not None,
-                "invalid pinned recovery recipient fingerprint")
         helper_path = args.m6_helper.resolve(strict=True)
         require(helper_path == Path("/etc/vps-m6/scripts/vps-m6-k3s-backup.py"),
                 "M6 helper path is not the pinned installed transport")
         helper = _m6_helpers(helper_path)
         writer = helper.private_dir(args.writer_state_dir)
-        keyring = helper.private_dir(args.public_keyring)
+        if args.execute_live_capture:
+            require(args.destination is None, "capture does not accept a download destination")
+            require(RECIPIENT_RE.fullmatch(RECOVERY_RECIPIENT) is not None,
+                    "invalid pinned recovery recipient fingerprint")
+            require(args.public_keyring is not None, "capture requires the public keyring")
+            keyring = helper.private_dir(args.public_keyring)
+        else:
+            require(args.destination is not None, "download requires a ciphertext destination")
         with helper.transport.writer_lock(writer):
+            if args.download_ciphertext:
+                phase = "download"
+                result = download_ciphertext(helper.r2_client(), helper.BUCKET,
+                    args.download_ciphertext, args.destination, helper.private_dir)
+                print(json.dumps({"result": "PASS_M8_REDIS_CIPHERTEXT_DOWNLOADED",
+                    **result}, sort_keys=True))
+                return 0
             phase = "workload_preflight"
             raw = subprocess.run(KUBECTL + ["get", "deployment", DEPLOYMENT,
                 "-n", "mcp", "-o", "json"], stdout=subprocess.PIPE,

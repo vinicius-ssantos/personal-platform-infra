@@ -51,15 +51,24 @@ environment is supplied only to the transient root systemd unit from the
 existing root-only environment file. The installed GPG home is checked to
 contain no private keys; the recipient fingerprint is pinned in the helper.
 
-The helper has not yet been run against the live Gateway Redis. A synthetic
-RDB transfer through `/dev/shm` was tested against the isolated recovery Redis
-and only its byte count was emitted. Direct `redis-cli --rdb /dev/stdout` was
-rejected because Redis CLI returned non-zero after writing to a pipe; no object
-was created by that attempt. A local metadata-only check found the
-recovery private key is not imported in the Windows GPG home. The key remains
-in the operator's local vault, outside Git and the VPS. To complete the real
-round trip, the operator must import it into a temporary WSL GPG home using the
-existing local `RECOVERY.md` procedure; no key or `.env` value should be sent
-here. The encrypted R2 object can then be downloaded and restored into an
-isolated, network-denied Redis target using that temporary home. This is needed
-to verify the actual OAuth revocation state survives backup and restore.
+At 05:00 UTC on 2026-12-19, the helper captured the live `m8-gateway-redis`
+state. The RDB was 1,224 bytes with SHA-256
+`52e8c829a1d687240afd21e028616f9db54d7c4bba6f02e83a036864b34da9f6`; its
+1,061-byte encrypted object was uploaded and independently verified by GET in
+the existing R2 bucket (ciphertext SHA-256
+`1aa3c49045135fb53174dca2b8909d60cd8e6293a3bd656256680fc495eb4cbf`). The
+object locator is kept out of this public repository. The helper's downloader
+validates the object prefix, size, scope metadata and ciphertext hash before
+writing a mode-0600 ciphertext file; unit tests cover mismatch and no-overwrite
+cases.
+
+Only the RDB staging file existed briefly in the Redis container's `/dev/shm`
+tmpfs and was removed by its exit trap; plaintext was not written to VPS disk,
+Git or R2. A local metadata-only check found the recovery private key is not
+imported in the Windows GPG home. The key remains in the operator's local
+vault, outside Git and the VPS. To complete the real round trip, the operator
+must import it into a temporary WSL GPG home using the existing local
+`RECOVERY.md` procedure; no key or `.env` value should be sent here. The
+encrypted R2 object can then be downloaded and restored into an isolated,
+network-denied Redis target using that temporary home. This is needed to
+verify the actual OAuth revocation state survives backup and restore.
