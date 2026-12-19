@@ -1,0 +1,37 @@
+# M8 isolated Redis recovery probe
+
+This probe qualifies the VPS local-PV + Redis RDB backup/restore mechanics with
+synthetic data only. It is isolated from `m8-gateway-redis` and must never mount
+or copy its data. The test cannot establish off-host disaster recovery or
+portability of real OAuth sessions.
+
+## Storage context
+
+The VPS currently has no StorageClass. Existing local volumes use static PVs on
+`srv2278915`, `Retain`, and node-local paths under `/var/lib/platform-data`.
+The M8 probe therefore declares two explicit 512 MiB static PV/PVC pairs: a
+source volume and a separate backup volume. Both remain on the VPS's same local
+filesystem and failure domain. The VPS read-only check on 2026-12-19 showed
+187 GiB free on `/`; the two probe volumes reserve 1 GiB total. Re-check free
+space immediately before applying.
+
+## Safe runtime procedure
+
+1. Render `k8s/overlays/m8-recovery-probe` and run server-side dry-run.
+2. Create only the two dedicated empty host directories with owner UID/GID 999
+   and mode 0700. Do not touch any existing volume path.
+3. Apply this overlay. The Redis probe Pods bind only to loopback, have no
+   Service, have deny-all ingress/egress, use no Kubernetes API token, and have
+   low explicit resource requests/limits.
+4. In the source Pod, write a unique synthetic key, issue `SAVE`, copy only
+   `/data/dump.rdb` to `/backup/dump.rdb`, and compare SHA-256 values. Do not
+   use production keys, credentials, or OAuth/session records.
+5. Confirm the restore Pod loads the backup PVC read-only and returns the
+   synthetic value. Restart the source Deployment and confirm the source PVC
+   retains its synthetic value. Record only statuses, result marker, and hashes.
+6. Keep both claims and PVs with reclaim policy `Retain` until the evidence is
+   reviewed; deleting claims does not safely erase retained local data.
+
+This proves a local isolated RDB round trip, not restoration of the active
+Gateway's Redis, availability after VPS loss, or a production recovery SLO.
+The active Gateway uses a separate in-memory Redis and remains untouched.

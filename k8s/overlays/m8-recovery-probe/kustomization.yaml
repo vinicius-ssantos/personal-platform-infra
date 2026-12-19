@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mcp
+resources:
+  - persistent-volumes.yaml
+  - persistence-probe.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: m8-recovery-source
+    patch: |-
+      - op: add
+        path: /spec/template/metadata/annotations
+        value:
+          m8-recovery-probe: source-seeded
