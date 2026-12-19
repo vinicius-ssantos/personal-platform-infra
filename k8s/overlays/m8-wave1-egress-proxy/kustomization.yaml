@@ -18,6 +18,13 @@ generatorOptions:
 patches:
   - target:
       kind: Deployment
+      name: m8-egress-proxy
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: localhost/m8-squid-ubuntu:7.7-0ubuntu0.26.04.2-ci@sha256:2f6df25de2860a05e334a16120338a0d0ada4902088048bf03a363657167b105
+  - target:
+      kind: Deployment
       name: github-unified-mcp
     patch: |-
       - op: add
