@@ -6,7 +6,7 @@ namespace: mcp
 resources:
   - ../m8-wave1-runtime-canary
   - allow-platform-ingress.yaml
-  - squid-deployment.yaml
+  - ../../base/apps/m8-egress-proxy
   - squid-service.yaml
   - squid-networkpolicies.yaml
 configMapGenerator:
