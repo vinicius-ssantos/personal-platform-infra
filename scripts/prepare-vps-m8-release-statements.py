@@ -57,6 +57,15 @@ GATEWAY_REFRESH = {
     "manifest_sha256": "7ecd98f7cd6e92b26482a90338443e2e57cf919077baab92a40cb54577c2a3e1",
 }
 
+GATEWAY_V0540 = {
+    "key": "gateway-v0.54.0",
+    "repository": "vinicius-ssantos/central-mcp-gateway",
+    "source_commit": "722f4ec28eaacbdce726a5a5724b9dd316883df2",
+    "workflow": ".github/workflows/release.yml",
+    "index_sha256": "1c92d268915898a01d617348fc0e7e0e967b53d84e1aed94eefc30042b9ba078",
+    "manifest_sha256": "a5cb0ed8df1817f6cca00aec4c98ca42926f83d800db6ee557408f3a53539ba7",
+}
+
 
 def sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
@@ -236,11 +245,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--artifact",
-        choices=[*(item["key"] for item in ARTIFACTS), GATEWAY_REFRESH["key"]],
+        choices=[*(item["key"] for item in ARTIFACTS),
+                 GATEWAY_REFRESH["key"], GATEWAY_V0540["key"]],
         help="prepare one artifact (default: the original three M8 artifacts)",
     )
     args = parser.parse_args()
     selected = (
+        [GATEWAY_V0540] if args.artifact == GATEWAY_V0540["key"] else
         [GATEWAY_REFRESH] if args.artifact == GATEWAY_REFRESH["key"] else
         [item for item in ARTIFACTS if item["key"] == args.artifact] if args.artifact else
         list(ARTIFACTS)
