@@ -627,3 +627,9 @@ Isso confirma que a autorização do cliente ao legado está válida nesta sess�
 ### Página de detalhes do conector M8 — 20/12/2026 00:52 UTC
 
 Na captura de tela enviada pelo operador, a página do plugin `Gateway MCP M8` mostra um aplicativo, versão `1.0`, sem descrição e sem seção/lista de ferramentas. Portanto, essa página não fornece evidência do catálogo que o cliente MCP realmente carregou. O botão `Testar no chat` aparece disponível; a próxima verificação é observar no chat o seletor e as ferramentas efetivamente apresentadas, sem reconectar nem modificar configuração. O gate do catálogo permanece pendente.
+
+### Catálogo M8 observado no cliente — 20/12/2026 00:58 UTC
+
+Após o operador usar a visão do conector no chat, informou nove métodos expostos: `gateway_status`, `github_search_issues`, `gateway_upstream_capabilities`, `gateway_search_discovered_tools`, `gateway_get_discovered_tool`, `repo_search`, `repo_fetch`, `repo_repository_overview`, `repo_list_files`. A lista coincide com os nove wrappers atualmente entregues ao contexto de ferramenta desta sessão. Uma chamada de readback imediatamente posterior retornou `gateway.status=ready`, Gateway `m8-gateway-canary` v0.53.2, revisão `9677a2b9a532a8bc`; GitHub e Repo Research `available`; os outros seis upstreams desabilitados.
+
+Resultado: o catálogo do cliente e a continuidade do grant após retorno à mesma origem M8 estão aprovados para as nove ferramentas expostas. `tool_count=73` continua sendo contagem interna do runtime e não significa 73 ferramentas individuais no seletor. A evidência não altera os gates de failback cross-issuer com enforcement fail-closed nem de baseline/SLO e janela representativos; M8 permanece `NO-GO`.
