@@ -653,3 +653,7 @@ O subgate de leitura privada pelo cliente e scopes read-only está aprovado. O g
 Após nova confirmação de conexão do operador, consultei o conector `Gateway MCP M8 - leitura` nesta sessão. `gateway_status` retornou `ready` para `m8-gateway-canary` v0.53.2, catálogo `9677a2b9a532a8bc`; `gateway_upstream_capabilities` retornou GitHub e Repo Research `available`. Uma nova chamada `repo_list_files` ao fixture privado autorizado `vinicius-ssantos/test-repo-delete-me` retornou somente a entrada `README.md` (SHA `cc7a98e61c7c3aad7d749495d7fbb4b38623a55f`). Isso confirma que a conexão e a concessão de leitura funcionam nesta sessão e alcançam o hostname M8 configurado no conector.
 
 Esta repetição não prova compatibilidade do cliente público (`none` ainda não é anunciado), nem continuidade cross-issuer/failback ou baseline/SLO representativo. Nenhuma rota, quota ou workload foi alterado; M8 permanece `NO-GO`.
+
+### Readback atual da configuração do Cloudflare Tunnel — 20/12/2026 03:37 UTC
+
+Consulta somente leitura à API Cloudflare retornou o túnel `personal-platform-vps` como `healthy`, com origem de configuração `cloudflare`. A regra para `m8-gateway.vinissiuss.io` continua encaminhando para `http://m8-gateway-canary.mcp.svc.cluster.local:8080`, seguida pelo catch-all `http_status:404`. A consulta não alterou a configuração. O recurso confirma o destino atual, mas não expõe guard que impeça edição manual ou automação externa; o subgate de enforcement fail-closed de failback continua pendente.
