@@ -647,3 +647,9 @@ Readback público do authorization-server metadata de `https://m8-gateway.viniss
 Depois de alinhar o conector ao método anunciado, o app `Gateway MCP M8 - leitura` ficou disponível nesta sessão. `gateway.status` retornou `ready` para `m8-gateway-canary` v0.53.2, revisão `9677a2b9a532a8bc`; capabilities indicaram GitHub e Repo Research `available`. A chamada somente leitura `repo_list_files` em `vinicius-ssantos/test-repo-delete-me` retornou `README.md` (HTTP 200 pelo resultado da ferramenta), confirmando grant com acesso upstream ao fixture privado. Não houve escrita, alteração de rota ou quota, nem exposição de segredo.
 
 O subgate de leitura privada pelo cliente e scopes read-only está aprovado. O gate OAuth maior continua aberto porque a discovery não anuncia `none`: compatibilidade como cliente público, citada pelo checklist, permanece sem evidência. Continuidade cross-issuer/failback e baseline/SLO representativos também continuam pendentes; M8 permanece `NO-GO`.
+
+### Readback autenticado repetido do conector M8 — 20/12/2026 03:36 UTC
+
+Após nova confirmação de conexão do operador, consultei o conector `Gateway MCP M8 - leitura` nesta sessão. `gateway_status` retornou `ready` para `m8-gateway-canary` v0.53.2, catálogo `9677a2b9a532a8bc`; `gateway_upstream_capabilities` retornou GitHub e Repo Research `available`. Uma nova chamada `repo_list_files` ao fixture privado autorizado `vinicius-ssantos/test-repo-delete-me` retornou somente a entrada `README.md` (SHA `cc7a98e61c7c3aad7d749495d7fbb4b38623a55f`). Isso confirma que a conexão e a concessão de leitura funcionam nesta sessão e alcançam o hostname M8 configurado no conector.
+
+Esta repetição não prova compatibilidade do cliente público (`none` ainda não é anunciado), nem continuidade cross-issuer/failback ou baseline/SLO representativo. Nenhuma rota, quota ou workload foi alterado; M8 permanece `NO-GO`.
