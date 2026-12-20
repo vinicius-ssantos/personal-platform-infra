@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m8-metrics-probe
+  labels:
+    app: m8-metrics-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: m8-metrics-probe
+  template:
+    metadata:
+      labels:
+        app: m8-metrics-probe
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 473
+        runAsGroup: 473
+        fsGroup: 473
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+          imagePullPolicy: IfNotPresent
+          args:
+            - run
+            - /etc/alloy/config.alloy
+            - --server.http.listen-addr=127.0.0.1:12345
+            - --storage.path=/tmp/alloy
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 128Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+              readOnly: true
+            - name: storage
+              mountPath: /tmp/alloy
+            - name: m8-metrics-token
+              mountPath: /var/run/secrets/m8-metrics
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: m8-metrics-probe-config
+        - name: storage
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: m8-metrics-token
+          secret:
+            secretName: m8-gateway-canary-secrets
+            defaultMode: 0440
+            items:
+              - key: GATEWAY_METRICS_TOKEN
+                path: token
