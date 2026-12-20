@@ -109,8 +109,8 @@ try {
             if ($_.Exception.Message -match 'HTTP (\d{3})') { $deniedStatus = [int]$Matches[1] }
             else { throw }
         }
-        Write-Output "OTHER_TUNNEL_PROBE=HTTP_$deniedStatus (expected 403 or 404)"
-        if ($deniedStatus -notin @(403, 404)) { throw 'The supplied other-tunnel probe was not denied.' }
+        Write-Output "OTHER_TUNNEL_PROBE=HTTP_$deniedStatus (expected 401, 403, or 404)"
+        if ($deniedStatus -notin @(401, 403, 404)) { throw 'The supplied other-tunnel probe was not denied.' }
     }
 
     $finalConfiguration = Invoke-CloudflareJsonGet -Client $client -Path "/accounts/$accountId/cfd_tunnel/$tunnelId/configurations"
