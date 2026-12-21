@@ -28,8 +28,12 @@ if ($BaseUrl.Host -ceq $ExpectedM8Hostname) {
 }
 
 try {
-    $healthResponse = Invoke-WebRequest -Uri "$origin/healthz" -Method Get -TimeoutSec 12 -SkipHttpErrorCheck
-    $metadataResponse = Invoke-WebRequest -Uri "$origin/.well-known/oauth-authorization-server" -Method Get -TimeoutSec 12 -SkipHttpErrorCheck
+    $headers = @{
+        Accept = 'application/json'
+        'ngrok-skip-browser-warning' = 'true'
+    }
+    $healthResponse = Invoke-WebRequest -Uri "$origin/healthz" -Method Get -TimeoutSec 12 -SkipHttpErrorCheck -Headers $headers
+    $metadataResponse = Invoke-WebRequest -Uri "$origin/.well-known/oauth-authorization-server" -Method Get -TimeoutSec 12 -SkipHttpErrorCheck -Headers $headers
 }
 catch {
     Stop-Preflight -Reason 'https_probe_failed'
