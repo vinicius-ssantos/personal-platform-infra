@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       legacy_oauth_challenge:
-        description: 'One-time challenge supplied to gateway.confirm_failback_readiness'
+        description: 'Fresh caller-supplied challenge passed to gateway.confirm_failback_readiness'
         type: string
         required: true
       legacy_oauth_attestation:
