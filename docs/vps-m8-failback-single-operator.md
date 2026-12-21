@@ -159,7 +159,10 @@ claims de identidade divergentes, timestamps expirados/futuros e entradas
 malformadas. O mesmo teste foi adicionado ao CI. Isso substitui o campo manual
 de status/horário por uma prova criptográfica, mas ainda não demonstra o caminho
 positivo no GitHub Actions: a ferramenta não estava exposta na sessão do
-cliente e o schema novo não foi carregado pelo App. A prova também não faz
+cliente e o schema novo não foi carregado pelo App. O run negativo
+[#50924737588](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/50924737588)
+rejeitou uma prova malformada antes do Environment protegido; o job de
+readback Cloudflare foi ignorado. A prova também não faz
 introspecção do grant nem protege alterações Cloudflare feitas fora do
 workflow. Nenhuma rota foi alterada. O gate de failback e a M8 permanecem
 `NO-GO` até haver emissão pelo cliente real, validação positiva/negativa no
