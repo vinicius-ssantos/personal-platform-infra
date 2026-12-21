@@ -54,3 +54,22 @@ estados forem diferentes.
 
 O run `50867737352` só prova que uma entrada `not-verified` impede o job de
 preflight protegido; não prova bloqueio de uma operação real de troca.
+
+## Readback dos conectores no cliente — 21/12/2026 20:25 UTC
+
+Foram feitas chamadas `gateway.status` somente leitura pelos dois vínculos do
+conector `Gateway MCP — OAuth v2` e pelo conector separado `Gateway MCP M8 -
+leitura`. Os dois vínculos OAuth v2 responderam com o mesmo serviço
+`central-mcp-gateway`, versão `0.46.3`, ambiente `local`, status `ready`, revisão
+de catálogo `f494202ca4657124` e 69 ferramentas. O conector M8 respondeu com
+`m8-gateway-canary`, versão `0.54.0`, ambiente `production`, status `ready`,
+revisão `9677a2b9a532a8bc` e 73 ferramentas internas.
+
+Isto confirma que as chamadas desta sessão alcançaram dois serviços distintos e
+que ambos responderam nesse instante. O resultado do conector M8 não identifica
+o issuer/grant armazenado pelo outro cliente; os dois vínculos do OAuth v2
+continuam apontando ao serviço legado. Não houve chamada de ferramenta privada,
+reautorização, alteração de configuração ou troca de rota. Portanto, este
+readback não prova que o grant do cliente permanecerá válido depois de uma
+mudança de destino e não fecha o gate de failback. O PR #446 integrou apenas
+testes do modelo isolado; a CI pós-merge passou no run #50891175543.
