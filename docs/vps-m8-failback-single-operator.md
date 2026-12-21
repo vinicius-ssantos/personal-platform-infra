@@ -81,3 +81,37 @@ proof foi emitido. O guard atual continua aceitando apenas o enum e timestamp
 informados manualmente, sem verificar assinatura de uma sessão OAuth. Assim, a
 prova criptográfica não pode ser conectada ao workflow nesta versão e nenhuma
 troca real deve ser autorizada com base nela.
+
+## Revalidação do runtime e origem do App — 21/12/2026 21:16 UTC
+
+Uma nova consulta read-only pelo vínculo `Primary` identificou
+`central-mcp-gateway` v0.46.3, ambiente `local`, status `ready`, revisão
+`f494202ca4657124`, com GitHub, Repo Research e Sandbox disponíveis. O status
+não inclui a ferramenta de atestação adicionada na release v0.55.0. A chamada
+de capabilities para o mesmo vínculo terminou em erro interno MCP, portanto
+nenhum resultado de capability foi inferido dessa chamada. O segundo vínculo
+`Gateway MCP — OAuth v2` falhou internamente ao consultar status e
+capabilities; a conexão visual não foi tratada como prova de grant funcional.
+
+O conector separado `Gateway MCP M8 - leitura` respondeu
+`m8-gateway-canary` v0.54.0, ambiente `production`, `ready`, com 73 ferramentas
+internas e GitHub/Repo Research disponíveis. Uma busca autenticada do nome
+`confirm_failback_readiness` retornou zero resultados no canário. A ferramenta
+foi implementada e publicada no código/imagem v0.55.0 do Gateway, mas não está
+presente em nenhum dos dois runtimes consultados e nenhum proof foi emitido.
+
+Inspecionei em modo somente leitura o pacote Plugin Creator do App
+`Gateway MCP M8`. Ele contém somente `.app.json` com o vínculo ao App hospedado
+e metadados de apresentação. Não contém fonte ou definição de ferramentas MCP.
+Editar/publicar esse pacote não atualizaria os schemas entregues pelo App;
+nenhuma alteração foi feita nele. A ação técnica necessária para avançar é
+implantar/configurar a release v0.55.0 no issuer que se pretende comprovar,
+provisionar sua chave privada pelo mecanismo local seguro sem expô-la e
+atualizar a lista de ferramentas do App hospedado. Para autorizar um failback
+ao legado, a prova deverá ser emitida pelo issuer legado efetivo, com recurso,
+cliente e chave pública pinada correspondentes; uma prova emitida pela M8 não
+serve como prova de grant no issuer legado.
+
+Sem esses passos, a implementação v0.55.0 é apenas evidência de código e não
+fecha o gate operacional. Nenhuma rota, quota, workload, segredo ou configuração
+de túnel foi alterada nesta revalidação. M8 permanece `NO-GO`.
