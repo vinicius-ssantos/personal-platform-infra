@@ -73,3 +73,11 @@ reautorização, alteração de configuração ou troca de rota. Portanto, este
 readback não prova que o grant do cliente permanecerá válido depois de uma
 mudança de destino e não fecha o gate de failback. O PR #446 integrou apenas
 testes do modelo isolado; a CI pós-merge passou no run #50891175543.
+
+Na mesma sessão, uma busca read-only por `confirm_failback_readiness` retornou
+zero resultados tanto no vínculo OAuth v2 legado quanto no conector M8. A
+atestação Ed25519 proposta ainda não está disponível em nenhum runtime; nenhum
+proof foi emitido. O guard atual continua aceitando apenas o enum e timestamp
+informados manualmente, sem verificar assinatura de uma sessão OAuth. Assim, a
+prova criptográfica não pode ser conectada ao workflow nesta versão e nenhuma
+troca real deve ser autorizada com base nela.
