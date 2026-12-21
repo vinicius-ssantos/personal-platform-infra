@@ -2,13 +2,50 @@ name: M8 read-only failback preflight
 
 on:
   workflow_dispatch:
+    inputs:
+      legacy_oauth_readback:
+        description: 'Result of a fresh read-only gateway.status call through the legacy OAuth client'
+        type: choice
+        required: true
+        default: not-verified
+        options:
+          - not-verified
+          - central-mcp-gateway-v0.46.3-ready
+      legacy_oauth_readback_utc:
+        description: 'UTC timestamp of that successful readback (YYYY-MM-DDTHH:MM:SSZ)'
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
+  validate-legacy-client-authorization:
+    if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout approved default branch
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Require a recent successful legacy OAuth readback
+        shell: pwsh
+        env:
+          LEGACY_OAUTH_READBACK: ${{ inputs.legacy_oauth_readback }}
+          LEGACY_OAUTH_READBACK_UTC: ${{ inputs.legacy_oauth_readback_utc }}
+        run: |
+          ./scripts/verify-m8-legacy-oauth-readback.ps1 `
+            -Readback $env:LEGACY_OAUTH_READBACK `
+            -ReadbackUtc $env:LEGACY_OAUTH_READBACK_UTC |
+            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
   verify-current-m8-state:
     if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'
+    needs: validate-legacy-client-authorization
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: m8-failback
