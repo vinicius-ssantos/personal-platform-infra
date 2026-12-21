@@ -3,16 +3,12 @@ name: M8 read-only failback preflight
 on:
   workflow_dispatch:
     inputs:
-      legacy_oauth_readback:
-        description: 'Result of a fresh read-only gateway.status call through the legacy OAuth client'
-        type: choice
+      legacy_oauth_challenge:
+        description: 'One-time challenge supplied to gateway.confirm_failback_readiness'
+        type: string
         required: true
-        default: not-verified
-        options:
-          - not-verified
-          - central-mcp-gateway-v0.46.3-ready
-      legacy_oauth_readback_utc:
-        description: 'UTC timestamp of that successful readback (YYYY-MM-DDTHH:MM:SSZ)'
+      legacy_oauth_attestation:
+        description: 'Ed25519 proof returned by gateway.confirm_failback_readiness; expires after 15 minutes'
         type: string
         required: true
 
@@ -32,16 +28,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require a recent successful legacy OAuth readback
-        shell: pwsh
+      - name: Verify fresh client OAuth attestation
+        shell: bash
         env:
-          LEGACY_OAUTH_READBACK: ${{ inputs.legacy_oauth_readback }}
-          LEGACY_OAUTH_READBACK_UTC: ${{ inputs.legacy_oauth_readback_utc }}
+          M8_FAILBACK_CHALLENGE: ${{ inputs.legacy_oauth_challenge }}
+          M8_FAILBACK_ATTESTATION: ${{ inputs.legacy_oauth_attestation }}
         run: |
-          ./scripts/verify-m8-legacy-oauth-readback.ps1 `
-            -Readback $env:LEGACY_OAUTH_READBACK `
-            -ReadbackUtc $env:LEGACY_OAUTH_READBACK_UTC |
-            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          node ./scripts/verify-m8-failback-attestation.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
   verify-current-m8-state:
     if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'

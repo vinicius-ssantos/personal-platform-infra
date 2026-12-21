@@ -17,6 +17,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
+      - name: Verify M8 failback OAuth attestation verifier
+        run: node --test scripts/tests/verify-m8-failback-attestation.test.mjs
+
       - name: Validate YAML files
         run: |
           python - <<'PY'
