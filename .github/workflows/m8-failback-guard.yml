@@ -1,4 +1,4 @@
-name: M8 failback guard read-only check
+name: M8 read-only failback preflight
 
 on:
   workflow_dispatch:

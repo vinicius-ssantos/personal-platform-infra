@@ -754,7 +754,7 @@ Sem cabeçalho adicional, GET público a `/healthz`, `/readyz` e aos endpoints O
 
 O teste com cabeçalho prova apenas que a metadata do Gateway local pode ser alcançada por um cliente HTTP que saiba ignorar a interstitial. Não prova que o browser/cliente OAuth do ChatGPT envia esse cabeçalho, que a autenticação/login funcione, que o mesmo grant sobreviva a rollback ou que o Caddy encaminhe chamadas MCP corretamente. Portanto este hostname não é ainda destino legado qualificado para automação de failback. Nenhuma rota pública M8, quota, workload, configuração Cloudflare ou segredo foi alterado/lido. M8 continua `NO-GO`.
 
-### Preparação do guard de failback somente leitura — 20/12/2026 23:20 BRT
+### Preparação do preflight de failback somente leitura — 20/12/2026 23:24 BRT
 
 Confirmei pela identidade granular `Pessoal` o account ID da conta que contém `personal-platform-vps`; corrigi o ID no workflow para o valor de 32 caracteres confirmado pela API. Acrescentei suporte ao script de verificar o token via variável de ambiente `CLOUDFLARE_API_TOKEN`, sem saída do valor, mantendo entrada oculta local como alternativa. Preparei `.github/workflows/m8-failback-guard.yml`, manual e limitado a `main`; ele chama somente GETs de listagem/configuração e a sonda de permissão cujo corpo é descartado. Não há chamada PUT/PATCH/DELETE nem mecanismo de troca de rota.
 
@@ -762,4 +762,6 @@ Na leitura GitHub desta sessão, o repositório não tinha Environment configura
 
 Validações locais: parser PowerShell e PyYAML aprovaram os arquivos; `git diff --check` passou. O guard de failback ainda não está aprovado: falta executar a leitura autenticada no Environment protegido, verificar a nova autorização do cliente no issuer legado e provar o bloqueio da troca de rota quando essa autorização não existe. M8 permanece `NO-GO`.
 
-Após preparar o workflow, criei pela API GitHub o Environment `m8-failback`, com branch policy exata `main` e um reviewer obrigatório. Readback confirmou as duas regras. Nenhum secret foi cadastrado. A execução segue bloqueada até o operador emitir a credencial de usuário granular e adicioná-la como secret do Environment; o acesso do job continuará limitado ao workflow manual em `main`.
+Após preparar o workflow, criei pela API GitHub o Environment `m8-failback`, com branch policy exata `main` e um reviewer obrigatório. Readback confirmou as duas regras. Nenhum secret foi cadastrado. A execução segue bloqueada até o operador emitir a credencial de usuário granular e adicioná-la como secret do Environment; o acesso do job continuará limitado ao workflow manual em `main`. Esse preflight só confere escopo e readback; não bloqueia edições manuais de rota, não comprova autenticação do cliente e não é um guard de failback em runtime.
+
+Em seguida, a integração `Gateway MCP M8 - leitura` respondeu a status e capabilities: `m8-gateway-canary` `ready`, v0.54.0, revisão `9677a2b9a532a8bc`, GitHub e Repo Research `available`. A sessão atual chega ao canário; isso não qualifica OAuth no destino ngrok legado nem a capacidade do navegador de concluir a nova autorização.
