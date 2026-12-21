@@ -67,13 +67,21 @@ function Invoke-TunnelTokenPermissionProbe {
     finally { $request.Dispose() }
 }
 
-$secureToken = Read-Host 'Cole o token de usuário da identidade granular (entrada oculta)' -AsSecureString
-$token = ConvertFrom-SecureInput -Value $secureToken
+$secureToken = $null
+$token = [string]$env:CLOUDFLARE_API_TOKEN
+if ([string]::IsNullOrWhiteSpace($token)) {
+    $secureToken = Read-Host 'Cole o token de usuário da identidade granular (entrada oculta)' -AsSecureString
+    $token = ConvertFrom-SecureInput -Value $secureToken
+}
 $client = [System.Net.Http.HttpClient]::new()
 $client.Timeout = [TimeSpan]::FromSeconds(20)
 $client.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $token)
 
 try {
+    $tokenVerification = Invoke-CloudflareJsonGet -Client $client -Path '/user/tokens/verify'
+    if ([string]$tokenVerification.status -cne 'active') { throw 'Cloudflare user API token is not active.' }
+    Write-Output 'USER_TOKEN_VERIFY=active'
+
     $tunnels = @(Invoke-CloudflareJsonGet -Client $client -Path "/accounts/$accountId/cfd_tunnel?is_deleted=false&per_page=100")
     $target = @($tunnels | Where-Object { $_.name -ceq $ExpectedTunnelName })
     if ($target.Count -ne 1) { throw "Expected the authorized tunnel '$ExpectedTunnelName' exactly once; found $($target.Count)." }
@@ -82,7 +90,11 @@ try {
     $tunnelId = [string]$target[0].id
     $configuration = Invoke-CloudflareJsonGet -Client $client -Path "/accounts/$accountId/cfd_tunnel/$tunnelId/configurations"
     $ingress = @($configuration.config.ingress)
-    $m8Rule = @($ingress | Where-Object { $_.hostname -ceq $ExpectedHostname })
+    $m8Rule = @($ingress | Where-Object {
+        $_ -is [System.Collections.IDictionary] -and
+        $_.Contains('hostname') -and
+        $_['hostname'] -ceq $ExpectedHostname
+    })
     $catchAll = if ($ingress.Count -gt 0) { $ingress[-1].service -ceq 'http_status:404' } else { $false }
     $serviceMatches = ($m8Rule.Count -eq 1 -and $m8Rule[0].service -ceq $ExpectedService)
     Write-Output "CONFIG_READ=HTTP_200 m8_service_matches=$($serviceMatches.ToString().ToLowerInvariant()) catch_all_404=$($catchAll.ToString().ToLowerInvariant())"
@@ -115,7 +127,11 @@ try {
 
     $finalConfiguration = Invoke-CloudflareJsonGet -Client $client -Path "/accounts/$accountId/cfd_tunnel/$tunnelId/configurations"
     $finalIngress = @($finalConfiguration.config.ingress)
-    $finalM8Rule = @($finalIngress | Where-Object { $_.hostname -ceq $ExpectedHostname })
+    $finalM8Rule = @($finalIngress | Where-Object {
+        $_ -is [System.Collections.IDictionary] -and
+        $_.Contains('hostname') -and
+        $_['hostname'] -ceq $ExpectedHostname
+    })
     $finalCatchAll = if ($finalIngress.Count -gt 0) { $finalIngress[-1].service -ceq 'http_status:404' } else { $false }
     $finalServiceMatches = ($finalM8Rule.Count -eq 1 -and $finalM8Rule[0].service -ceq $ExpectedService)
     Write-Output "ROUTE_READBACK=m8_service_matches=$($finalServiceMatches.ToString().ToLowerInvariant()) catch_all_404=$($finalCatchAll.ToString().ToLowerInvariant()); no writes were sent"
@@ -124,5 +140,5 @@ try {
 finally {
     $client.Dispose()
     $token = $null
-    $secureToken.Dispose()
+    if ($secureToken) { $secureToken.Dispose() }
 }
