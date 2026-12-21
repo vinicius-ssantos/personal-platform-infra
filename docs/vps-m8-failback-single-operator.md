@@ -115,3 +115,31 @@ serve como prova de grant no issuer legado.
 Sem esses passos, a implementação v0.55.0 é apenas evidência de código e não
 fecha o gate operacional. Nenhuma rota, quota, workload, segredo ou configuração
 de túnel foi alterada nesta revalidação. M8 permanece `NO-GO`.
+
+## Candidato local v0.55.0 e rollback — 21/12/2026 22:25 UTC
+
+Foi preparado no slot local verde o digest publicado v0.55.0
+`sha256:c15726809bf01ac49a135b57efe7bb548531fe18816281b4665929a8c6cdd436`.
+A allowlist verde preservou as entradas lidas do slot azul e adicionou somente
+`gateway.confirm_failback_readiness`. A chave Ed25519 do candidato foi criada
+localmente, protegida com DPAPI em repouso e injetada no contêiner verde pelo
+Compose; nenhum valor privado foi registrado ou exibido. O healthcheck do
+candidato retornou saudável. Uma primeira tentativa de configuração falhou
+porque a allowlist continha `social.cancel_post`; o erro sanitizado identificou
+o nome desconhecido, a allowlist foi corrigida e o candidato então iniciou.
+
+Com o candidato pronto, o slot local foi selecionado para verde. As chamadas
+`gateway.status` e `gateway.upstream_capabilities` pelo link OAuth legado
+retornaram erro interno MCP. O slot foi revertido pelo procedimento
+blue/green para azul; readback subsequente confirmou
+`central-mcp-gateway` v0.46.3, ambiente `local`, `ready`, revisão
+`f494202ca4657124`. Os dois slots ficaram saudáveis após o rollback. Não houve
+alteração de hostname, DNS, túnel Cloudflare, rota VPS, quota ou workload M8.
+
+Este ensaio prova que a imagem e a chave podem iniciar no slot verde e que o
+rollback local para o Gateway anterior funciona. Ele **não** prova que o App
+ChatGPT carregou o schema novo, que o cliente executou a ferramenta ou que
+recebeu/validou uma atestação. O erro interno durante a promoção deixa a
+compatibilidade do cliente sem qualificação. O slot azul permanece ativo; o
+slot verde está preservado como candidato. O gate de failback e a M8 continuam
+`NO-GO`.
