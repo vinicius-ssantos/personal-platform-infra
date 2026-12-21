@@ -40,6 +40,25 @@ class GuardFixtureTest(unittest.TestCase):
         self.assertFalse(module.switch(self.route, self.evidence, **self.args))
         self.assertEqual(self.route.writes, 0)
 
+    def test_changed_route_and_invalid_target_block(self):
+        for changes in ({'expected_destination': 'other'}, {'destination': 'm8'},
+                        {'destination': ''}, {'expected_version': -1}, {'expected_version': True}):
+            with self.subTest(changes=changes):
+                self.assertFalse(module.switch(self.route, self.evidence, **(self.args | changes)))
+                self.assertEqual((self.route.destination, self.route.version, self.route.writes), ('m8', 4, 0))
+
+    def test_fixture_cannot_call_an_external_route_adapter(self):
+        class FakeProvider:
+            writes = 0
+
+            def compare_and_swap(self, *args):
+                self.writes += 1
+                return True
+
+        provider = FakeProvider()
+        self.assertFalse(module.switch(provider, self.evidence, **self.args))
+        self.assertEqual(provider.writes, 0)
+
 
 if __name__ == '__main__':
     unittest.main()

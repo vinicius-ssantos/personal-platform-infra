@@ -31,7 +31,8 @@ def switch(route: MemoryRoute, evidence: Evidence | None, *, issuer: str, resour
            client: str, destination: str, expected_destination: str, expected_version: int,
            now: datetime) -> bool:
     """Models conditions only. Evidence is caller-supplied and is not trusted proof."""
-    if not isinstance(route, MemoryRoute) or not all((issuer, resource, client, destination)):
+    if (type(route) is not MemoryRoute or not all((issuer, resource, client, destination, expected_destination))
+            or destination == expected_destination or type(expected_version) is not int or expected_version < 0):
         return False
     if evidence is None or now.tzinfo is None or evidence.checked_at.tzinfo is None:
         return False
