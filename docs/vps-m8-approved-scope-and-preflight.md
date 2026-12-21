@@ -892,6 +892,12 @@ Reconciliação dos critérios normativos em `openspec/changes/vps-m8-mcp-migrat
 
 Não houve alteração de rota, workload, quota, PV/PVC ou configuração Cloudflare nesta verificação.
 
+### Readback OAuth legado após reconexão — 21/12/2026 17:53 UTC
+
+Após a reconexão informada pelo operador, consultei `gateway.status` e `gateway.upstream_capabilities` pelo link `Gateway MCP — OAuth v2`, somente leitura. As duas chamadas foram autenticadas e identificaram `central-mcp-gateway`, ambiente `local`, versão `0.46.3`, status `ready`; GitHub e Repo Research estavam `available`, Sandbox `available` e Workspace `unreachable`. Nenhum token ou dado de credencial foi lido ou retornado. A resposta é do Gateway legado, não do canário M8.
+
+Isso confirma que uma sessão OAuth atual para o destino legado consegue operar chamadas read-only. Não prova o comportamento fail-closed de uma tentativa de failback sem grant válido: o workflow `m8-failback-guard.yml` continua read-only, não recebe sinal verificável do grant do cliente e não controla alterações da rota feitas fora do workflow. Portanto, o resultado fecha somente a verificação de disponibilidade de uma nova autorização/readback no destino legado; o gate de enforcement operacional permanece aberto. Não houve escrita, mudança de rota, quota ou workload.
+
 ### Início de observação passiva para baseline M8 — 21/12/2026 17:04 UTC
 
 Para obter métricas por serviço sem produzir carga sintética, apliquei os overlays versionados `m8-metrics-probe-monitoring` e `m8-metrics-probe-temporary` após server-side dry-run de ambos. O Alloy usa o digest pinado, UID/GID 473, filesystem somente leitura, sem token de ServiceAccount, armazenamento efêmero limitado a 64Mi e Secret existente montado somente leitura; o valor do Secret não foi consultado. A coleta faz scrape de `/metrics` do Gateway M8 a cada 30s e envia as amostras ao receiver remote-write do Prometheus. NetworkPolicies negam ingresso/egresso por padrão e permitem apenas Gateway:8080, Prometheus:9090 e DNS necessários. Nenhuma configuração do Gateway, quota, rota, PVC ou serviço existente foi alterada.
