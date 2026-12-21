@@ -67,8 +67,12 @@ function Invoke-TunnelTokenPermissionProbe {
     finally { $request.Dispose() }
 }
 
-$secureToken = Read-Host 'Cole o token de usuário da identidade granular (entrada oculta)' -AsSecureString
-$token = ConvertFrom-SecureInput -Value $secureToken
+$secureToken = $null
+$token = [string]$env:CLOUDFLARE_API_TOKEN
+if ([string]::IsNullOrWhiteSpace($token)) {
+    $secureToken = Read-Host 'Cole o token de usuário da identidade granular (entrada oculta)' -AsSecureString
+    $token = ConvertFrom-SecureInput -Value $secureToken
+}
 $client = [System.Net.Http.HttpClient]::new()
 $client.Timeout = [TimeSpan]::FromSeconds(20)
 $client.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $token)
@@ -124,5 +128,5 @@ try {
 finally {
     $client.Dispose()
     $token = $null
-    $secureToken.Dispose()
+    if ($secureToken) { $secureToken.Dispose() }
 }

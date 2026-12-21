@@ -1,0 +1,33 @@
+name: M8 failback guard read-only check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-current-m8-state:
+    if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: m8-failback
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout approved default branch
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Verify scoped credential and unchanged M8 route
+        shell: pwsh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CLOUDFLARE_API_TOKEN)) {
+            throw 'Protected environment secret CLOUDFLARE_API_TOKEN is not configured.'
+          }
+          ./scripts/verify-m8-cloudflare-tunnel-scope.ps1 `
+            -AccountId 'e14ea0ad3458ee477f1d8cad7d9f4284'
+
