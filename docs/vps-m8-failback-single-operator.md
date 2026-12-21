@@ -164,6 +164,10 @@ cliente e o schema novo não foi carregado pelo App. O run negativo
 rejeitou uma prova malformada antes do Environment protegido; o job de
 readback Cloudflare foi ignorado. A prova também não faz
 introspecção do grant nem protege alterações Cloudflare feitas fora do
-workflow. Nenhuma rota foi alterada. O gate de failback e a M8 permanecem
+workflow. O challenge é fornecido pelo chamador e seu uso não é armazenado nem
+invalidado; uma prova válida pode ser reapresentada durante a janela de 15
+minutos. Por isso este preflight não funciona como autorização de uso único e
+não deve ser ligado a mutação de rota sem acrescentar consumo anti-replay.
+Nenhuma rota foi alterada. O gate de failback e a M8 permanecem
 `NO-GO` até haver emissão pelo cliente real, validação positiva/negativa no
 workflow e controle qualificado sobre o caminho de mudança da rota.
