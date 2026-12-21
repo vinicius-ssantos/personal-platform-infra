@@ -78,6 +78,10 @@ $client.Timeout = [TimeSpan]::FromSeconds(20)
 $client.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $token)
 
 try {
+    $tokenVerification = Invoke-CloudflareJsonGet -Client $client -Path '/user/tokens/verify'
+    if ([string]$tokenVerification.status -cne 'active') { throw 'Cloudflare user API token is not active.' }
+    Write-Output 'USER_TOKEN_VERIFY=active'
+
     $tunnels = @(Invoke-CloudflareJsonGet -Client $client -Path "/accounts/$accountId/cfd_tunnel?is_deleted=false&per_page=100")
     $target = @($tunnels | Where-Object { $_.name -ceq $ExpectedTunnelName })
     if ($target.Count -ne 1) { throw "Expected the authorized tunnel '$ExpectedTunnelName' exactly once; found $($target.Count)." }
