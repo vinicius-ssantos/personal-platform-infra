@@ -143,3 +143,24 @@ recebeu/validou uma atestação. O erro interno durante a promoção deixa a
 compatibilidade do cliente sem qualificação. O slot azul permanece ativo; o
 slot verde está preservado como candidato. O gate de failback e a M8 continuam
 `NO-GO`.
+
+## Verificação criptográfica conectada ao preflight — 21/12/2026
+
+O workflow `m8-failback-guard.yml` agora exige um challenge e a atestação
+Ed25519 retornada por `gateway.confirm_failback_readiness`. Antes de acessar o
+Environment protegido, o job verifica assinatura, challenge, issuer, recurso
+MCP, client ID, nome/versão do serviço, canonicalização do payload e validade
+de 15 minutos. O verificador usa somente `node:crypto`; não recebe nem consulta
+tokens OAuth. A chave pública pinada fica em
+`config/m8-legacy-failback-attestation-public-key.b64`.
+
+Cinco testes locais passaram: prova válida, assinatura/challenge adulterados,
+claims de identidade divergentes, timestamps expirados/futuros e entradas
+malformadas. O mesmo teste foi adicionado ao CI. Isso substitui o campo manual
+de status/horário por uma prova criptográfica, mas ainda não demonstra o caminho
+positivo no GitHub Actions: a ferramenta não estava exposta na sessão do
+cliente e o schema novo não foi carregado pelo App. A prova também não faz
+introspecção do grant nem protege alterações Cloudflare feitas fora do
+workflow. Nenhuma rota foi alterada. O gate de failback e a M8 permanecem
+`NO-GO` até haver emissão pelo cliente real, validação positiva/negativa no
+workflow e controle qualificado sobre o caminho de mudança da rota.
