@@ -959,3 +959,94 @@ Chamadas read-only nesta sessão identificaram o link `Gateway MCP — OAuth v2`
 O slot verde local usava a imagem `central-mcp-gateway` v0.55.0, digest `sha256:c15726809bf01ac49a135b57efe7bb548531fe18816281b4665929a8c6cdd436`; seus metadados apontam para o commit `6aea20f940f17df6d78bdcd87f58e800cb7ede54`. A allowlist lida do contêiner inclui `gateway.confirm_failback_readiness`. O slot foi promovido pelo script existente `scripts/gateway-bluegreen-promote.ps1`; readiness permaneceu saudável. Em seguida, chamadas `gateway.status` e `gateway.upstream_capabilities` pelo vínculo OAuth existente retornaram MCP `-32603 Internal error`. Não atribuí causa sem evidência. O slot azul v0.46.3 foi restaurado pelo mesmo script; readback confirmou o slot `blue`, contêiner saudável e `gateway.status` novamente `ready` em v0.46.3.
 
 Esse ensaio confirma imagem e allowlist no candidato e o rollback local, mas não confirma compatibilidade de schema/cache do App, ferramenta visível ao cliente nem proof assinado. Não executei `gateway.confirm_failback_readiness`, não consumi challenge e não acessei o Environment Cloudflare. Não houve alteração de rota VPS/Cloudflare, workload ou quota. Para repetir o teste do cliente, é necessário sincronizar o schema do App com o slot verde enquanto ele estiver ativo; o slot local permanece azul até essa coordenação.
+
+### Cliente legado após correção do verde — 22/12/2026 04:02 UTC
+
+O [PR #459](https://github.com/vinicius-ssantos/personal-platform-infra/pull/459)
+corrigiu a identidade do run que emite o challenge em `321bc23d35bca349711db51de812fd3a6bc4157d`
+([CI pós-merge](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/50956790399)).
+O [PR #460](https://github.com/vinicius-ssantos/personal-platform-infra/pull/460)
+integrou a verificação de promoção do slot local em `4b7a814348d4f07909b36c0b4eab930b8212e027`
+([CI pós-merge](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/50966975014)).
+O [diagnóstico](vps-m8-failback-single-operator.md#diagnóstico-do-candidato-local-em-22122026)
+registra o mapa sobrescrito no Compose local e o OAuth desativado no verde anterior.
+
+Após corrigir o mapa, o vínculo `Primary` do App `Gateway MCP — OAuth v2`
+confirmou o azul `0.46.3` em `ready`, catálogo `f494202ca4657124`.
+O script de #460 selecionou o verde local revisado, confirmou o mesmo emissor
+pelo wake proxy, imagem e OAuth/Redis. Às 04:01 UTC o mesmo vínculo devolveu
+`central-mcp-gateway` local `0.55.0`, `ready`, catálogo `ff741c2f83053bf9`.
+`gateway.upstream_capabilities` respondeu e `gateway.explain_authorization`
+retornou `allowed=true` e `decision=allow` para `gateway.confirm_failback_readiness`.
+A sessão ainda não expôs a ferramenta no inventário do App nesse instante.
+Não se infere a causa única do erro anterior. O cliente usou a sessão existente
+no emissor legado. Não há evidência de autorização nova no destino efetivo,
+de proof, de consumo ou replay no Actions a partir desta leitura.
+
+Nenhuma chamada de teste ao canário, mudança de rota VPS/Cloudflare, quota
+ou workload da VPS. O verde local ficou selecionado para atualização do App.
+A recuperação usa o azul verificado pelo [procedimento local](gateway-bluegreen-preflight.md#reusing-a-reviewed-running-oauth-candidate).
+
+### Cobertura passiva desde o início — 22/12/2026 04:00 UTC
+
+[Relatório agregado](evidence/m8-passive-20261222T0400Z.json) da primeira
+janela parcial de 10h46, de 21/12 17:14 a 22/12 04:00 UTC. Um alvo, 1.292
+amostras de `up` em 1.292 intervalos de 30 s, zero falhas e zero intervalos
+vazios ou duplicados. Maior distância entre amostras de 30,19 s. Das 55
+séries de contadores, nenhuma diminuiu. Excluída a soma de 40 já presente
+na primeira observação dos contadores de chamadas, foram observados **sete
+incrementos** com status de sucesso e sete durações.
+
+| Ferramenta | Incrementos observados |
+| --- | ---: |
+| `gateway.search_discovered_tools` | 3 |
+| `gateway.status` | 3 |
+| `gateway.upstream_capabilities` | 1 |
+| `gateway.get_discovered_tool` | 0 |
+| `repo.list_files` | 0 |
+
+As séries não classificam a finalidade, e as ferramentas de consulta ao
+repositório não tiveram incremento observado. Séries de outros resultados
+estavam ausentes. Não é possível inferir uma taxa de erro de negócio,
+representatividade ou percentis. A janela e os três itens de failback
+continuam abertos. M8 **NO-GO**.
+
+#### Reprodução e limites do relatório
+
+Executar no nó autorizado com acesso de leitura ao Prometheus. Pode-se enviar
+o conteúdo do script por stdin via SSH com `python3 - --through 2026-12-22T04:00:00Z`.
+A execução não grava arquivos no nó. O script só usa `kubectl get --raw` no
+proxy do serviço Prometheus e filtra o job `m8-gateway-canary`. Omitir
+`--through` usa o último intervalo completo com 60 s de margem de ingestão,
+limitado ao término de 28/12 17:14 UTC. Saída zero indica leitura concluída.
+Os campos de aceite permanecem falsos, inclusive ao término do período.
+
+```sh
+python3 scripts/vps-m8-passive-baseline.py --through 2026-12-22T04:00:00Z
+# REPORT_SHA256=3bd4e5f524e3c1fce523c9d29160a876cf9acb2078fe3538835db5108e27c50d
+```
+
+O hash cobre o JSON ordenado e compacto, sem quebra de linha. Preservar
+relatórios datados durante a coleta e no encerramento. Às 03:52 UTC,
+`prometheus_tsdb_retention_limit_seconds` indicava 604800 e
+`prometheus_tsdb_retention_limit_bytes` 536870912. O
+[primeiro limite alcançado](https://prometheus.io/docs/prometheus/latest/storage/)
+ou a perda do armazenamento pode remover parte do período. Conferir cobertura
+ao reproduzir e não somar relatórios cumulativos. Se dados forem perdidos,
+documentar o intervalo e obter cobertura representativa adicional.
+
+Os seletores de intervalo consecutivos de seis horas usam início exclusivo
+e fim inclusivo. Os incrementos preservam o último valor por série entre
+consultas, sem a [extrapolação de increase](https://prometheus.io/docs/prometheus/latest/querying/functions/#increase).
+O primeiro valor de cada série fica de fora. Após diminuição só se contabiliza
+o valor observado desde o reinício e registra-se a ocorrência. Incrementos
+são atribuídos ao intervalo de 24 h da coleta final de cada par. Podem faltar
+eventos antes da primeira observação ou entre reinícios. `null` significa
+série ausente e os buckets são cumulativos em segundos. O histograma não
+distingue status e nem todo erro registra duração. Diferenças exigem revisão.
+
+Antes de propor SLO e estabilidade, confirmar quais operações representam uso
+normal, separar testes por referência de atividade e examinar volume, mistura
+por ferramenta, distribuição temporal e cobertura dos histogramas. Se a
+amostra for pequena ou inseparável, estender a observação com limites
+registrados e manter o bloqueio. Não injetar tráfego para preencher a janela.
