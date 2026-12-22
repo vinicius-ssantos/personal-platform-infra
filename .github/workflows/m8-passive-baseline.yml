@@ -1,0 +1,45 @@
+name: M8 passive baseline readback
+
+on:
+  workflow_dispatch:
+    inputs:
+      through:
+        description: Optional UTC 30-second boundary for a reproducible partial-window read
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  observe:
+    if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, infra-ci]
+    timeout-minutes: 5
+    steps:
+      - name: Checkout approved default branch
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Read predeclared M8 Prometheus series
+        shell: bash
+        env:
+          M8_PASSIVE_THROUGH: ${{ inputs.through }}
+          REPORT_FILE: ${{ runner.temp }}/m8-passive-baseline.json
+        run: |
+          set -euo pipefail
+          if [[ -n "$M8_PASSIVE_THROUGH" ]]; then
+            python3 scripts/vps-m8-passive-baseline.py --through "$M8_PASSIVE_THROUGH" > "$REPORT_FILE"
+          else
+            python3 scripts/vps-m8-passive-baseline.py > "$REPORT_FILE"
+          fi
+          cat "$REPORT_FILE"
+
+      - name: Preserve sanitized aggregate report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: m8-passive-baseline-${{ github.run_id }}
+          path: ${{ runner.temp }}/m8-passive-baseline.json
+          if-no-files-found: error
+          retention-days: 30
