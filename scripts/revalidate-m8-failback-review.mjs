@@ -28,6 +28,13 @@ export function assertIndependentReview(reviews, actorId, triggeringActor) {
   }
 }
 
+export function assertChallengeFresh(issuedMs, nowMs) {
+  if (typeof issuedMs !== "string" || !/^\d{13}$/.test(issuedMs) || !Number.isSafeInteger(nowMs) ||
+      nowMs < Number(issuedMs) || nowMs - Number(issuedMs) > CHALLENGE_TTL_SECONDS * 1000) {
+    fail("CHALLENGE_EXPIRED_DURING_REVIEW");
+  }
+}
+
 export async function revalidateAfterReview({
   repository, ref, attempt, runId, actorId, triggeringActor, token,
   issuedMs, challenge, attestation, publicKeyB64, clock = Date.now, fetchImpl = fetch,
@@ -40,10 +47,7 @@ export async function revalidateAfterReview({
     `https://api.github.com/repos/${REPOSITORY}/actions/runs/${runId}/approvals`, token);
   assertIndependentReview(reviews, actorId, triggeringActor);
   const nowMs = clock();
-  if (!/^\d{13}$/.test(issuedMs ?? "") || !Number.isSafeInteger(nowMs) ||
-      nowMs < Number(issuedMs) || nowMs - Number(issuedMs) > CHALLENGE_TTL_SECONDS * 1000) {
-    fail("CHALLENGE_EXPIRED_DURING_REVIEW");
-  }
+  assertChallengeFresh(issuedMs, nowMs);
   return verifyFailbackAttestation({
     attestation, challenge, publicKeyB64, nowSeconds: Math.floor(nowMs / 1000),
   });
