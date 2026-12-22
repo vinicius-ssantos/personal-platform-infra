@@ -171,3 +171,27 @@ não deve ser ligado a mutação de rota sem acrescentar consumo anti-replay.
 Nenhuma rota foi alterada. O gate de failback e a M8 permanecem
 `NO-GO` até haver emissão pelo cliente real, validação positiva/negativa no
 workflow e controle qualificado sobre o caminho de mudança da rota.
+
+## Challenge de uso único — implementação em branch — 22/12/2026
+
+Para fechar a limitação de replay, o branch
+`feat/m8-single-use-failback-challenge-20261222` adiciona um workflow que gera
+challenge aleatório de 24 bytes e o guarda em artefato identificado pelo run,
+com retenção de um dia. O guard exige o ID desse run, valida pela API do GitHub
+que o run veio do workflow de challenge em `main`, terminou com sucesso e tem
+menos de 15 minutos, baixa o artefato e compara o valor. O grupo de concorrência
+por challenge serializa tentativas iguais. Depois da assinatura Ed25519 passar,
+o job apaga o artefato por API; se já tiver sido consumido, a repetição falha
+antes do Environment protegido. A permissão `actions:write` fica limitada ao
+job de validação e serve somente para consumir o artefato. O job Cloudflare
+continua read-only.
+
+Seis testes locais cobrem consumo válido, replay, challenge divergente,
+challenge expirado, run de origem não confiável e falha da API ao apagar o
+artefato; onze testes combinados com o verificador Ed25519 passaram, e os três
+workflows passaram na validação YAML.
+Esta é evidência de implementação/teste local no branch, não de execução no
+Actions. Ainda falta o caminho positivo real, a repetição negativa após consumo,
+o acesso à ferramenta pelo cliente, segundo reviewer e a decisão de governança
+para o bypass de administrador Cloudflare. Nenhuma rota foi alterada; o gate de
+failback e M8 permanecem `NO-GO`.
