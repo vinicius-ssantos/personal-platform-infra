@@ -10,9 +10,9 @@ import { args, CHALLENGE, fixture, NOW } from "./m8-challenge.fixture.mjs";
 
 // Frozen test identities. No live connector, provider, credential or external URL is accepted.
 const target = Object.freeze({
-  issuer: "https://legacy.example.test",
-  resource: "https://legacy.example.test/mcp",
-  version: "0.55.0", // unreleased Gateway contract tested at source, not the published binary
+  issuer: "https://m8-gateway.vinissiuss.io",
+  resource: "https://m8-gateway.vinissiuss.io/mcp",
+  version: "0.55.0", // reviewed M8 legacy candidate version in the fixture
 });
 const reviewer = {
   user: { type: "User", id: 200, login: "reviewer" }, state: "approved",
@@ -36,22 +36,18 @@ function proof(changes = {}) {
 
 test("old and new proof shapes remain mutually exclusive", () => {
   assert.throws(() => verifyFailbackAttestation(proof()), /CLAIM_SET_MISMATCH/);
-  assert.throws(() => verifyGrantBoundAttestation(proof({ authorized_at: undefined }), target),
+  assert.throws(() => verifyGrantBoundAttestation(proof({ authorized_at: undefined })),
     /CLAIM_SET_MISMATCH/);
-  assert.deepEqual(verifyGrantBoundAttestation(proof({ authorized_at: now - 900 }), target),
+  assert.deepEqual(verifyGrantBoundAttestation(proof({ authorized_at: now - 900 })),
     { ageSeconds: 1, grantAgeSeconds: 900 });
 });
 
 test("rejects invalid clocks, grant times and unpinned targets", () => {
   for (const authorized_at of [null, "0", now, now - 1.5, now - 901, now + 1]) {
-    assert.throws(() => verifyGrantBoundAttestation(proof({ authorized_at }), target),
+    assert.throws(() => verifyGrantBoundAttestation(proof({ authorized_at })),
       /INVALID_OR_STALE_GRANT/);
   }
-  for (const bad of [null, {}, { ...target, issuer: "http://legacy.example.test" },
-    { ...target, resource: "https://m8.example.test/mcp" }, { ...target, version: "" }]) {
-    assert.throws(() => verifyGrantBoundAttestation(proof(), bad), /INVALID_TARGET/);
-  }
-  assert.throws(() => verifyGrantBoundAttestation({ ...proof(), nowSeconds: NaN }, target),
+  assert.throws(() => verifyGrantBoundAttestation({ ...proof(), nowSeconds: NaN }),
     /INVALID_CLOCK/);
 });
 
@@ -142,14 +138,14 @@ async function lab(t, faults = {}) {
   }
 
   async function exercise({ signed = proof(), reviews = [reviewer], delay = 0 } = {}) {
-    verifyGrantBoundAttestation(signed, target);
+    verifyGrantBoundAttestation(signed);
     const receipt = await consumeFailbackChallenge(args(state));
     assertIndependentReview(reviews, "100", "operator");
     const initial = { name: "m8", version: 14 };
     await readback(initial);
     const actionTime = NOW + delay;
     assertChallengeFresh(String(receipt.createdAt), actionTime);
-    verifyGrantBoundAttestation({ ...signed, nowSeconds: Math.floor(actionTime / 1000) }, target);
+    verifyGrantBoundAttestation({ ...signed, nowSeconds: Math.floor(actionTime / 1000) });
     const applied = await swap(initial, "legacy");
     try {
       await readback(applied);

@@ -8,6 +8,9 @@ export const EXPECTED_RESOURCE = `${EXPECTED_ISSUER}/mcp`;
 export const EXPECTED_CLIENT_ID = "chatgpt";
 export const EXPECTED_SERVICE = "central-mcp-gateway";
 export const EXPECTED_VERSION = "0.55.0";
+export const EXPECTED_M8_ISSUER = "https://m8-gateway.vinissiuss.io";
+export const EXPECTED_M8_RESOURCE = `${EXPECTED_M8_ISSUER}/mcp`;
+export const EXPECTED_M8_VERSION = "0.55.0";
 export const MAX_AGE_SECONDS = 15 * 60;
 export const FUTURE_SKEW_SECONDS = 30;
 
@@ -32,22 +35,12 @@ export function verifyFailbackAttestation(options) {
   });
 }
 
-// The caller pins this identity independently of the supplied proof.
-// There is no CLI fallback to the preflight identity or the earlier schema.
+// The normal failback verifier is pinned to the reviewed M8 legacy identity.
 const GRANT_KEYS = [...EXPECTED_KEYS, "authorized_at"].sort();
-export function verifyGrantBoundAttestation(options, target) {
-  let origin;
-  try {
-    origin = new URL(target?.issuer);
-  } catch {
-    fail("INVALID_TARGET");
-  }
-  if (origin.protocol !== "https:" || origin.origin !== target.issuer ||
-      target.resource !== target.issuer + "/mcp" ||
-      typeof target.version !== "string" || !/^\d+\.\d+\.\d+$/.test(target.version)) {
-    fail("INVALID_TARGET");
-  }
-  return verifySignedProof(options, GRANT_KEYS, target);
+export function verifyGrantBoundAttestation(options) {
+  return verifySignedProof(options, GRANT_KEYS, {
+    issuer: EXPECTED_M8_ISSUER, resource: EXPECTED_M8_RESOURCE, version: EXPECTED_M8_VERSION,
+  });
 }
 
 function verifySignedProof({
