@@ -189,9 +189,14 @@ continua read-only.
 Seis testes locais cobrem consumo válido, replay, challenge divergente,
 challenge expirado, run de origem não confiável e falha da API ao apagar o
 artefato; onze testes combinados com o verificador Ed25519 passaram, e os três
-workflows passaram na validação YAML.
-Esta é evidência de implementação/teste local no branch, não de execução no
-Actions. Ainda falta o caminho positivo real, a repetição negativa após consumo,
-o acesso à ferramenta pelo cliente, segundo reviewer e a decisão de governança
-para o bypass de administrador Cloudflare. Nenhuma rota foi alterada; o gate de
-failback e M8 permanecem `NO-GO`.
+workflows passaram na validação YAML. O PR #455 integrou a implementação no
+commit `bb31a6eaa2cc78935299c0ccd7262567c410f8d5`; o CI pós-merge #50935885096
+passou. O workflow emissor completou em `main` no run
+[#50935928473](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/50935928473).
+A revisão automática bloqueou uma tentativa de disparo negativo com proof
+inválido antes de criar run; não tentei contornar nem repetir a ação. Portanto
+emissão está observada, mas consumo pelo guard, rejeição real, caminho positivo
+e replay real seguem sem evidência Actions. Também faltam ferramenta acessível
+pelo cliente, segundo reviewer e decisão de governança para o bypass Cloudflare
+do administrador. Nenhuma rota foi alterada; o gate de failback e M8 permanecem
+`NO-GO`.
