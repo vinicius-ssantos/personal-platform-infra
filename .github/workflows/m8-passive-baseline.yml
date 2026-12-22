@@ -22,6 +22,20 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check noninteractive K3s read prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v sudo >/dev/null 2>&1; then
+            echo 'M8_PASSIVE_PREREQUISITE=SUDO_MISSING'
+            exit 2
+          fi
+          if ! sudo -n k3s --version >/dev/null 2>&1; then
+            echo 'M8_PASSIVE_PREREQUISITE=NONINTERACTIVE_K3S_UNAVAILABLE'
+            exit 2
+          fi
+          echo 'M8_PASSIVE_PREREQUISITE=OK'
+
       - name: Read predeclared M8 Prometheus series
         shell: bash
         env:
