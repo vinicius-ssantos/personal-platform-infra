@@ -1050,3 +1050,18 @@ normal, separar testes por referência de atividade e examinar volume, mistura
 por ferramenta, distribuição temporal e cobertura dos histogramas. Se a
 amostra for pequena ou inseparável, estender a observação com limites
 registrados e manter o bloqueio. Não injetar tráfego para preencher a janela.
+
+### Exercício isolado do guard de failback no CI — 22/12/2026 11:56 UTC
+
+O PR [#464](https://github.com/vinicius-ssantos/personal-platform-infra/pull/464)
+integrou no CI um exercício determinístico do caminho de atestação, challenge
+de uso único, replay, revalidação de revisão, readbacks simulados e rollback.
+O job pós-merge [#51051256747](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/51051256747)
+passou, incluindo 64 testes Node (64 passaram, zero falharam), o fixture Python
+e a validação PowerShell. O merge está em `08da53cd5863ca3f7a38a267c312ed2ef15e94ce`.
+
+Este exercício usa servidores HTTP loopback, chave de teste efêmera, API GitHub
+mockada e revisor simulado. Ele verifica regressões no código e no harness; não
+é evidência de consumo/replay em Actions com challenge real, revisão
+independente real ou bloqueio de uma troca real de rota. O gate operacional de
+failback permanece aberto e M8 continua **NO-GO**.
