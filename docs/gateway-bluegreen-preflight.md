@@ -93,6 +93,34 @@ Once configuration is reviewed and the preflight passes, independently verify th
 
 A live ChatGPT plugin refresh requires a **separate authorized UI action** followed by a new conversation. No machine retry token can substitute for verifiable human consent (Gateway #415), and no dynamic workspace invocation bypass is allowed.
 
+### Reusing a reviewed running OAuth candidate
+
+Check both loopback slots with `scripts/verify-gateway-oauth-slot.ps1` and the
+independently approved issuer and versions. The check reads public metadata
+without redirects. It requires OAuth, healthy Redis, PKCE S256, client authentication,
+refresh, revocation and the expected resource at `/mcp`. A healthy `/readyz`
+alone can describe a slot running without OAuth.
+
+For an already running candidate, the following mode skips Compose pull and up.
+Supply the local container image ID checked against the reviewed artifact. An
+OCI index digest and a platform image ID can differ. Keep the previous slot
+healthy and record its own ID and version for rollback.
+
+```powershell
+.\scripts\gateway-bluegreen-promote.ps1 -Target green -RunningImageId $reviewedGreenImageId `
+    -ExpectedIssuer $approvedIssuer -ExpectedVersion $reviewedGreenVersion
+```
+
+The controller checks the image, health and single loopback binding twice,
+locks the final selection and refuses a changed source slot. A failure after
+selection requires a readback and an explicit promotion of the previous slot
+with its own pins. The wake proxy can still reconcile Compose on the next
+request. Check the actual client, image and discovery after that request.
+When overriding a service's `environment` map, merge its base map explicitly
+and recheck the resolved settings without printing environment values. See
+[Compose fragments](https://docs.docker.com/reference/compose-file/fragments/).
+No local selection establishes permission for a Cloudflare route change.
+
 ## M4 exit gates
 
 - [ ] Reviewed Compose and pinned release image digest

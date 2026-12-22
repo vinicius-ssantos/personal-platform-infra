@@ -221,3 +221,30 @@ do artefato, nonce sintético e transporte simulado aceitou idade de 60 s e
 rejeitou 901 s. Nenhum artefato real foi consumido. Continuam pendentes a
 atestação do cliente, o consumo e a recusa de replay no Actions e o controle
 da troca efetiva. Estado da M8 **NO-GO**.
+
+## Diagnóstico do candidato local em 22/12/2026
+
+No Compose da instalação local, o mapa `environment` do verde continha apenas
+os dois overrides da atestação. Ao sobrescrever o mapa herdado perderam-se
+as demais entradas do serviço base. O candidato v0.55.0 em `127.0.0.1:8042`
+devolvia HTTP 200 em `/readyz` com OAuth desativado e estado em memória.
+Discovery do servidor de autorização e do recurso protegido na raiz e em
+`/mcp` devolvia 404. O azul v0.46.3 usava OAuth e Redis. Isso identifica
+uma incompatibilidade concreta. Não há correlação suficiente para atribuir
+o erro `-32603` da tentativa anterior a uma causa única.
+
+A correção local mesclou explicitamente o mapa de ambiente do serviço base
+no verde e preservou os dois overrides. O Compose versionado em `main` já
+herda a configuração base. Nenhuma personalização local foi copiada para ele.
+Após recriar apenas o verde com o digest anterior, às 03:41 UTC, OAuth estava
+ativo e Redis saudável. Os três documentos responderam 200. Emissor,
+recurso, PKCE, autenticação do cliente e refresh passaram na verificação
+de loopback. O [procedimento local](gateway-bluegreen-preflight.md#reusing-a-reviewed-running-oauth-candidate)
+passa a validar esses pré-requisitos antes de selecionar o slot. O teste
+`python -m unittest discover -s tests -p 'test_gateway_bluegreen_promotion.py' -v`
+cobre 24 cenários isolados, incluindo troca da imagem durante a verificação.
+
+O [catálogo do App no cliente](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+precisa ser conferido separadamente após a seleção. O healthcheck local
+não demonstra que o cliente recebeu o schema, usou o vínculo correto ou
+conseguiu emitir uma atestação. M8 permanece **NO-GO**.
