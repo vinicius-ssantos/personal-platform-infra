@@ -200,3 +200,24 @@ e replay real seguem sem evidência Actions. Também faltam ferramenta acessíve
 pelo cliente, segundo reviewer e decisão de governança para o bypass Cloudflare
 do administrador. Nenhuma rota foi alterada; o gate de failback e M8 permanecem
 `NO-GO`.
+
+## Contrato REST do emissor em 22/12/2026
+
+O [run 50935928473](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/50935928473)
+devolveu `path=.github/workflows/m8-failback-challenge.yml`, `workflow_id=463207836`,
+`head_branch=main`, `event=workflow_dispatch` e `run_attempt=1`.
+O repositório do run e o de origem são `vinicius-ssantos/personal-platform-infra`.
+O [endpoint do run](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run)
+separa o caminho da referência. Em `98ee3e7` o consumidor esperava o sufixo
+`@refs/heads/main`. Um teste com o caminho observado reproduziu
+`UNTRUSTED_CHALLENGE_RUN` antes da consulta de artefatos.
+
+O consumidor confere os campos separadamente e exige a primeira tentativa.
+Se o emissor for recriado com outro ID, revisar a identidade antes de atualizar
+o valor fixado. Para novo challenge, emitir um novo run em vez de reexecutar o antigo.
+Com Node 24.15.0, `node --test scripts/tests/consume-m8-failback-challenge.test.mjs`
+passou em 18/18 casos. Uma reprodução local com os metadados REST desse run e
+do artefato, nonce sintético e transporte simulado aceitou idade de 60 s e
+rejeitou 901 s. Nenhum artefato real foi consumido. Continuam pendentes a
+atestação do cliente, o consumo e a recusa de replay no Actions e o controle
+da troca efetiva. Estado da M8 **NO-GO**.
