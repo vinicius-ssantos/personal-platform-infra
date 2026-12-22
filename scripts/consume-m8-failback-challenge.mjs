@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const CHALLENGE_WORKFLOW_PATH =
-  ".github/workflows/m8-failback-challenge.yml@refs/heads/main";
+// REST runs expose a path, not the ref-qualified github.workflow_ref.
+const CHALLENGE_WORKFLOW_PATH = ".github/workflows/m8-failback-challenge.yml";
+const CHALLENGE_WORKFLOW_ID = 463207836;
+const CHALLENGE_REPOSITORY = "vinicius-ssantos/personal-platform-infra";
 export const CHALLENGE_ARTIFACT_PREFIX = "m8-failback-challenge-";
 export const CHALLENGE_TTL_SECONDS = 15 * 60;
 
@@ -42,7 +44,7 @@ export async function consumeFailbackChallenge({
   nowMs = Date.now(),
   fetchImpl = fetch,
 }) {
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository ?? "")) {
+  if (repository !== CHALLENGE_REPOSITORY) {
     fail("INVALID_REPOSITORY");
   }
   if (!/^\d{1,20}$/.test(challengeRunId ?? "") || !/^\d{1,20}$/.test(currentRunId ?? "")) {
@@ -71,6 +73,10 @@ export async function consumeFailbackChallenge({
   if (
     String(run.id) !== challengeRunId ||
     run.path !== CHALLENGE_WORKFLOW_PATH ||
+    run.workflow_id !== CHALLENGE_WORKFLOW_ID ||
+    run.repository?.full_name !== repository ||
+    run.head_repository?.full_name !== repository ||
+    run.run_attempt !== 1 ||
     run.event !== "workflow_dispatch" ||
     run.head_branch !== "main" ||
     run.status !== "completed" ||
