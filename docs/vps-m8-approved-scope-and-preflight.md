@@ -1075,3 +1075,10 @@ nenhum artifact de relatório foi produzido. O script não informa qual
 dependência da leitura falhou, então não atribuo causa. Não foi adicionada
 amostra nem enviada carga MCP. O último relatório válido continua sendo o
 recorte até 22/12 04:00 UTC; baseline e SLO seguem não aprovados.
+
+Após adicionar um preflight sem escrita, a execução
+[#51056862592](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/51056862592)
+parou antes da consulta e reportou `M8_PASSIVE_PREREQUISITE=NONINTERACTIVE_K3S_UNAVAILABLE`.
+Isso confirma que o runner não consegue executar `sudo -n k3s`; o resultado não
+distingue CLI ausente de permissão sudo indisponível. Nenhuma consulta
+Prometheus foi feita nesse run e nenhum artifact foi produzido.
