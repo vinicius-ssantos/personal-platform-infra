@@ -3,8 +3,12 @@ name: M8 read-only failback preflight
 on:
   workflow_dispatch:
     inputs:
+      legacy_oauth_challenge_run_id:
+        description: 'Run ID returned by M8 issue failback challenge; each challenge run is accepted once'
+        type: string
+        required: true
       legacy_oauth_challenge:
-        description: 'Fresh caller-supplied challenge passed to gateway.confirm_failback_readiness'
+        description: 'Fresh challenge issued by M8 issue failback challenge'
         type: string
         required: true
       legacy_oauth_attestation:
@@ -20,7 +24,11 @@ jobs:
     if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    concurrency:
+      group: m8-failback-proof-${{ inputs.legacy_oauth_challenge }}
+      cancel-in-progress: false
     permissions:
+      actions: write
       contents: read
     steps:
       - name: Checkout approved default branch
@@ -31,10 +39,25 @@ jobs:
       - name: Verify fresh client OAuth attestation
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          M8_FAILBACK_CHALLENGE_RUN_ID: ${{ inputs.legacy_oauth_challenge_run_id }}
           M8_FAILBACK_CHALLENGE: ${{ inputs.legacy_oauth_challenge }}
           M8_FAILBACK_ATTESTATION: ${{ inputs.legacy_oauth_attestation }}
         run: |
-          node ./scripts/verify-m8-failback-attestation.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ ! "$M8_FAILBACK_CHALLENGE_RUN_ID" =~ ^[0-9]{1,20}$ ]]; then
+            echo 'FAILBACK_CHALLENGE=FAIL code=INVALID_RUN_ID' >&2
+            exit 1
+          fi
+          challenge_dir="$RUNNER_TEMP/m8-failback-challenge"
+          mkdir -m 700 "$challenge_dir"
+          gh run download "$M8_FAILBACK_CHALLENGE_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "m8-failback-challenge-$M8_FAILBACK_CHALLENGE_RUN_ID" \
+            --dir "$challenge_dir"
+          export M8_FAILBACK_CHALLENGE_FILE="$challenge_dir/m8-failback-challenge.txt"
+          node ./scripts/verify-m8-failback-attestation.mjs
+          node ./scripts/consume-m8-failback-challenge.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
   verify-current-m8-state:
     if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'

@@ -1,0 +1,34 @@
+name: M8 issue failback challenge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  issue-challenge:
+    if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout approved default branch
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Generate one-use challenge
+        shell: bash
+        env:
+          M8_FAILBACK_CHALLENGE_FILE: ${{ runner.temp }}/m8-failback-challenge.txt
+        run: node ./scripts/create-m8-failback-challenge.mjs
+
+      - name: Store challenge for one use
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: m8-failback-challenge-${{ github.run_id }}
+          path: ${{ runner.temp }}/m8-failback-challenge.txt
+          if-no-files-found: error
+          retention-days: 1
