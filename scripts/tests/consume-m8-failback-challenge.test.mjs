@@ -6,6 +6,8 @@ import test from "node:test";
 import {
   CHALLENGE_ARTIFACT_PREFIX,
   consumeFailbackChallenge,
+  inspectFailbackChallenge,
+  confirmReplayRejected,
 } from "../consume-m8-failback-challenge.mjs";
 
 const NOW = Date.parse("2026-12-22T00:00:00Z");
@@ -41,6 +43,7 @@ function fixture({ createdAt = new Date(NOW - 60_000).toISOString(), run = {} } 
     }
     if (String(url).includes(`/actions/runs/${RUN_ID}/artifacts?`)) {
       return response({
+        total_count: present ? 1 : 0,
         artifacts: present
           ? [
               {
@@ -84,8 +87,8 @@ test("consumes the matching fresh challenge artifact after verifying its source 
   const state = fixture();
   try {
     const result = await consumeFailbackChallenge(args(state));
-    assert.deepEqual(result, { challengeRunId: RUN_ID, ageSeconds: 60 });
-    assert.equal(state.requests.at(-1).method, "DELETE");
+    assert.deepEqual(result, { challengeRunId: RUN_ID, createdAt: NOW - 60_000, ageSeconds: 60 });
+    assert.deepEqual(state.requests.map(r => r.method), ["GET", "GET", "DELETE", "GET", "GET"]);
   } finally {
     state.cleanup();
   }
@@ -183,3 +186,57 @@ test("fails closed when GitHub refuses to consume the artifact", async () => {
     state.cleanup();
   }
 });
+
+test("validates the run and artifact before download without a local file or deletion", async () => {
+  const state = fixture();
+  try {
+    const receipt = await inspectFailbackChallenge(args(state, { challengeFile: undefined }));
+    assert.equal(receipt.artifactId, 456);
+    await assert.rejects(confirmReplayRejected(args(state)), /REPLAY_NOT_REJECTED/);
+    assert.ok(state.requests.every(r => r.method === "GET"));
+  } finally {
+    state.cleanup();
+  }
+});
+
+for (const [label, body, reason] of [
+  ["missing list", {}, /INVALID_ARTIFACT_LIST/],
+  ["incomplete response", { total_count: 1, artifacts: [] }, /INVALID_ARTIFACT_LIST/],
+  ["ambiguous listing", { total_count: 2, artifacts: [{}, {}] }, /UNTRUSTED_CHALLENGE_ARTIFACT/],
+  ["unexpected artifact", { total_count: 1, artifacts: [{ id: 456 }] }, /UNTRUSTED_CHALLENGE_ARTIFACT/],
+]) {
+  test("rejects " + label + " as evidence of replay rejection", async () => {
+    const state = fixture();
+    const original = state.fetchImpl;
+    state.fetchImpl = (url, opts) => url.includes("/artifacts?") ? response(body) : original(url, opts);
+    try {
+      await assert.rejects(confirmReplayRejected(args(state)), reason);
+      assert.ok(state.requests.every(r => r.method === "GET"));
+    } finally {
+      state.cleanup();
+    }
+  });
+}
+
+for (const [label, failure] of [["still visible", false], ["API failure", true]]) {
+  test("a 204 alone is insufficient when the artifact readback reports " + label, async () => {
+    const state = fixture();
+    const original = state.fetchImpl;
+    let deletes = 0;
+    state.fetchImpl = async (url, options) => {
+      if (options.method === "DELETE") {
+        deletes++;
+        return { status: 204 };
+      }
+      if (deletes && failure) throw new Error("transport error");
+      return original(url, options);
+    };
+    try {
+      await assert.rejects(consumeFailbackChallenge(args(state)),
+        failure ? /GITHUB_API_UNAVAILABLE/ : /REPLAY_NOT_REJECTED/);
+      assert.equal(deletes, 1);
+    } finally {
+      state.cleanup();
+    }
+  });
+}

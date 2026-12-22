@@ -25,8 +25,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     concurrency:
-      group: m8-failback-proof-${{ inputs.legacy_oauth_challenge }}
+      group: m8-failback-proof-${{ inputs.legacy_oauth_challenge_run_id }}
       cancel-in-progress: false
+    outputs:
+      issued_ms: ${{ steps.consume.outputs.issued_ms }}
     permissions:
       actions: write
       contents: read
@@ -36,7 +38,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify fresh client OAuth attestation
+      - name: Verify source and proof, consume once and reject admission of the same challenge
+        id: consume
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,6 +52,8 @@ jobs:
             echo 'FAILBACK_CHALLENGE=FAIL code=INVALID_RUN_ID' >&2
             exit 1
           fi
+          node ./scripts/verify-m8-failback-attestation.mjs
+          node ./scripts/consume-m8-failback-challenge.mjs --inspect
           challenge_dir="$RUNNER_TEMP/m8-failback-challenge"
           mkdir -m 700 "$challenge_dir"
           gh run download "$M8_FAILBACK_CHALLENGE_RUN_ID" \
@@ -57,7 +62,7 @@ jobs:
             --dir "$challenge_dir"
           export M8_FAILBACK_CHALLENGE_FILE="$challenge_dir/m8-failback-challenge.txt"
           node ./scripts/verify-m8-failback-attestation.mjs
-          node ./scripts/consume-m8-failback-challenge.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          node ./scripts/consume-m8-failback-challenge.mjs --consume | tee -a "$GITHUB_STEP_SUMMARY"
 
   verify-current-m8-state:
     if: github.repository == 'vinicius-ssantos/personal-platform-infra' && github.ref == 'refs/heads/main'
@@ -66,12 +71,22 @@ jobs:
     timeout-minutes: 5
     environment: m8-failback
     permissions:
+      actions: read
       contents: read
     steps:
       - name: Checkout approved default branch
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
+
+      - name: Recheck independent review and fresh proof after the Environment wait
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          M8_VERIFIED_CHALLENGE_ISSUED_MS: ${{ needs.validate-legacy-client-authorization.outputs.issued_ms }}
+          M8_FAILBACK_CHALLENGE: ${{ inputs.legacy_oauth_challenge }}
+          M8_FAILBACK_ATTESTATION: ${{ inputs.legacy_oauth_attestation }}
+        run: node ./scripts/revalidate-m8-failback-review.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Verify scoped credential and unchanged M8 route
         shell: pwsh
