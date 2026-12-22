@@ -1082,3 +1082,19 @@ parou antes da consulta e reportou `M8_PASSIVE_PREREQUISITE=NONINTERACTIVE_K3S_U
 Isso confirma que o runner não consegue executar `sudo -n k3s`; o resultado não
 distingue CLI ausente de permissão sudo indisponível. Nenhuma consulta
 Prometheus foi feita nesse run e nenhum artifact foi produzido.
+
+### Readback passivo agregado — 22/12/2026 13:47:30 UTC
+
+Depois de usar o destino e a identidade SSH já documentados em
+`scripts/provision-vps-m8-upstream-secrets.ps1`, o script read-only retornou
+o [relatório agregado](evidence/m8-passive-20261222T134730Z.json). Foram
+observados 2.467/2.467 scrapes de 30 s, um alvo, zero falhas/intervalos vazios
+ou duplicados, máximo de 30,19 s entre amostras e nenhuma queda de contador.
+Desde o início da janela válida, há dez incrementos de chamadas, distribuídos
+em `gateway.search_discovered_tools` (4), `gateway.status` (5) e
+`gateway.upstream_capabilities` (1); o tráfego segue `UNCLASSIFIED` e as
+chamadas de leitura do repositório continuam em zero. Não infiro finalidade,
+representatividade, taxa de erro ou SLO. `baseline_approved=false`,
+`slo_approved=false` e M8 permanece **NO-GO**.
+
+`REPORT_SHA256=a827d2db0401bc56816c34a612a8029a43d8975ffd7b8eaf003d70276560be21`.
