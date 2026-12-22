@@ -88,7 +88,7 @@ jobs:
           M8_FAILBACK_ATTESTATION: ${{ inputs.legacy_oauth_attestation }}
         run: node ./scripts/revalidate-m8-failback-review.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify scoped credential and unchanged M8 route
+      - name: Verify pinned tunnel and exact M8 configuration twice, without retrieving connector tokens
         shell: pwsh
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -97,5 +97,5 @@ jobs:
             throw 'Protected environment secret CLOUDFLARE_API_TOKEN is not configured.'
           }
           ./scripts/verify-m8-cloudflare-tunnel-scope.ps1 `
-            -AccountId 'e14ea0ad3458ee477f1d8cad7d9f4284'
+            -AccountId 'e14ea0ad3458ee477f1d8cad7d9f4284' -RouteOnly
 

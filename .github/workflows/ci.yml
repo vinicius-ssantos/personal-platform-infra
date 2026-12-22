@@ -21,6 +21,7 @@ jobs:
         run: |
           node --test scripts/tests/verify-m8-failback-attestation.test.mjs scripts/tests/consume-m8-failback-challenge.test.mjs scripts/tests/revalidate-m8-failback-review.test.mjs
           python3 -m unittest discover -s tests -p 'test_vps_m8_failback_workflow.py' -v
+          pwsh -NoProfile -File scripts/tests/assert-m8-cloudflare-route.test.ps1
 
       - name: Validate YAML files
         run: |

@@ -1,6 +1,6 @@
 # M8 — procedimento de failback com operador único
 
-Estado em 21/12/2026: **preparado, não qualificado para execução**. O gate
+Em 22/12/2026, o procedimento segue **sem qualificação para execução**. O gate
 continua aberto até que o caminho efetivo de troca seja implementado e ensaiado.
 O workflow `m8-failback-guard.yml` é somente leitura: ele não troca a rota.
 
@@ -290,3 +290,41 @@ Não há segundo operador disponível para o procedimento normal observado.
 A solução requer um revisor independente elegível e designado conforme a
 governança aplicável. Testes isolados e o ajuste do workflow não constituem
 essa aprovação. M8 continua **NO-GO**.
+
+## Estado da rota e do cliente em 22/12/2026
+
+Após o operador informar novo login no App legado, às 04:19 UTC os vínculos
+`Primary` e `Gateway MCP — OAuth v2` retornaram `central-mcp-gateway`
+local v0.55.0, `ready` e catálogo `ff741c2f83053bf9`. Nos dois vínculos,
+`gateway.explain_authorization` devolveu `allowed=true`, `catalog.allowed`,
+escopo `gateway:read` e nenhuma confirmação de execução para
+`gateway.confirm_failback_readiness`. O inventário desta sessão continuou
+com 34 ferramentas do App e sem a de atestação. Ainda não foi possível
+vincular um grant novo à rota efetiva nem obter uma prova. O servidor
+assina `iss` da configuração e `aud` recebido na chamada. A mera indicação
+de outro recurso pelo chamador não demonstra que aquele host foi usado.
+
+As leituras das 04:23:32 e 04:24:19 UTC pelo conector Cloudflare com acesso
+granular confirmaram a mesma identidade, gestão remota, túnel saudável e
+configuração de versão 14. A projeção dos campos de cada leitura passou em
+`scripts/assert-m8-cloudflare-route.ps1`. As regras são, nesta ordem,
+
+1. `m8-gateway.vinissiuss.io` para `http://m8-gateway-canary.mcp.svc.cluster.local:8080`, sem condição de caminho.
+2. Regra incondicional `http_status:404`.
+
+O modo `-RouteOnly` do guard confere duas vezes identidade por SHA-256 do
+UUID, origem da configuração, saúde, versão, WARP desativado, estrutura e
+destinos exatos. Não solicita o token de execução do túnel. Os testes
+`pwsh -NoProfile -File scripts/tests/assert-m8-cloudflare-route.test.ps1`
+aceitaram o caso de referência e rejeitaram 26 divergências, entre elas
+outra identidade com o mesmo nome, outra versão com o mesmo serviço,
+regras extras, alterações de origem e filtros de caminho. Revisar em PR
+qualquer alteração legítima do estado de referência antes de nova tentativa.
+
+O [contrato de atualização da Cloudflare](https://developers.cloudflare.com/api/tunnels/config/methods/update/)
+observado expõe conta, túnel e `config`. Não foi identificada uma
+precondição de versão ou `If-Match` documentada para essa operação. Uma
+nova leitura não elimina a corrida entre a leitura e a escrita. O guard
+ainda não controla uma troca de destino e não impede edição externa pelo
+superadministrador. Esses dois readbacks não ocorreram após failback.
+Não houve alteração da rota, do Environment ou da VPS. M8 **NO-GO**.

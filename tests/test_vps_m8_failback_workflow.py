@@ -53,3 +53,16 @@ class FailbackWorkflow(unittest.TestCase):
                       verify["env"]["M8_VERIFIED_CHALLENGE_ISSUED_MS"])
         self.assertIn("secrets.CLOUDFLARE_API_TOKEN", read["env"]["CLOUDFLARE_API_TOKEN"])
         self.assertIn("verify-m8-cloudflare-tunnel-scope.ps1", read["run"])
+        self.assertIn("-RouteOnly", read["run"])
+        self.assertNotIn("inputs.", read["run"])
+
+    def test_route_only_does_two_pinned_reads_and_skips_the_connector_token_probe(self):
+        script = Path(__file__).resolve().parents[1] / "scripts/verify-m8-cloudflare-tunnel-scope.ps1"
+        code = script.read_text(encoding="utf-8")
+        self.assertEqual(code.count("= Get-M8TunnelSnapshot -Client"), 2)
+        self.assertIn("$handler.AllowAutoRedirect = $false", code)
+        self.assertIn("assert-m8-cloudflare-route.ps1", code)
+        self.assertIn("ExpectedVersion = 14", code)
+        self.assertEqual(code.count("/token\""), 1)
+        self.assertLess(code.index("if (-not $RouteOnly)"), code.index("/token\""))
+        self.assertLess(code.index("/token\""), code.index("$finalId = Get-M8TunnelSnapshot"))
