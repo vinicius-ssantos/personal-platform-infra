@@ -8,6 +8,9 @@ export const EXPECTED_RESOURCE = `${EXPECTED_ISSUER}/mcp`;
 export const EXPECTED_CLIENT_ID = "chatgpt";
 export const EXPECTED_SERVICE = "central-mcp-gateway";
 export const EXPECTED_VERSION = "0.55.0";
+export const EXPECTED_M8_ISSUER = "https://m8-gateway.vinissiuss.io";
+export const EXPECTED_M8_RESOURCE = `${EXPECTED_M8_ISSUER}/mcp`;
+export const EXPECTED_M8_VERSION = "0.55.0";
 export const MAX_AGE_SECONDS = 15 * 60;
 export const FUTURE_SKEW_SECONDS = 30;
 
@@ -25,12 +28,28 @@ function decodeBase64Url(value) {
   return decoded;
 }
 
-export function verifyFailbackAttestation({
+// v0.55.0 is a read-only preflight. Never use its seven claims for a switch.
+export function verifyFailbackAttestation(options) {
+  return verifySignedProof(options, EXPECTED_KEYS, {
+    issuer: EXPECTED_ISSUER, resource: EXPECTED_RESOURCE, version: EXPECTED_VERSION,
+  });
+}
+
+// The normal failback verifier is pinned to the reviewed M8 legacy identity.
+const GRANT_KEYS = [...EXPECTED_KEYS, "authorized_at"].sort();
+export function verifyGrantBoundAttestation(options) {
+  return verifySignedProof(options, GRANT_KEYS, {
+    issuer: EXPECTED_M8_ISSUER, resource: EXPECTED_M8_RESOURCE, version: EXPECTED_M8_VERSION,
+  });
+}
+
+function verifySignedProof({
   attestation,
   challenge,
   publicKeyB64,
   nowSeconds = Math.floor(Date.now() / 1000),
-}) {
+}, expectedKeys, target) {
+  if (!Number.isSafeInteger(nowSeconds) || nowSeconds < 0) fail("INVALID_CLOCK");
   if (typeof challenge !== "string" || !/^[A-Za-z0-9_-]{32,128}$/.test(challenge)) {
     fail("INVALID_CHALLENGE");
   }
@@ -55,16 +74,16 @@ export function verifyFailbackAttestation({
     fail("MALFORMED_PAYLOAD");
   }
   const keys = Object.keys(claims).sort();
-  if (JSON.stringify(keys) !== JSON.stringify(EXPECTED_KEYS)) fail("CLAIM_SET_MISMATCH");
+  if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) fail("CLAIM_SET_MISMATCH");
   if (JSON.stringify(Object.fromEntries(keys.map((key) => [key, claims[key]]))) !== payloadText) {
     fail("NON_CANONICAL_PAYLOAD");
   }
   if (
-    claims.iss !== EXPECTED_ISSUER ||
-    claims.aud !== EXPECTED_RESOURCE ||
+    claims.iss !== target.issuer ||
+    claims.aud !== target.resource ||
     claims.client_id !== EXPECTED_CLIENT_ID ||
     claims.service !== EXPECTED_SERVICE ||
-    claims.version !== EXPECTED_VERSION
+    claims.version !== target.version
   ) {
     fail("IDENTITY_MISMATCH");
   }
@@ -88,7 +107,17 @@ export function verifyFailbackAttestation({
     fail("INVALID_PUBLIC_KEY");
   }
   if (!verify(null, payloadBytes, publicKey, signature)) fail("INVALID_SIGNATURE");
-  return { ageSeconds: Math.max(0, age) };
+  const result = { ageSeconds: Math.max(0, age) };
+  if (expectedKeys === GRANT_KEYS) {
+    const authorized = claims.authorized_at;
+    if (!Number.isSafeInteger(authorized) || authorized < 0 || authorized > claims.iat ||
+        authorized > nowSeconds || nowSeconds - authorized > MAX_AGE_SECONDS ||
+        claims.iat - authorized > MAX_AGE_SECONDS) {
+      fail("INVALID_OR_STALE_GRANT");
+    }
+    result.grantAgeSeconds = nowSeconds - authorized;
+  }
+  return result;
 }
 
 function main() {
