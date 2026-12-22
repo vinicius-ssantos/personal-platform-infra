@@ -18,7 +18,9 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: Verify M8 failback OAuth attestation and one-use challenge
-        run: node --test scripts/tests/verify-m8-failback-attestation.test.mjs scripts/tests/consume-m8-failback-challenge.test.mjs
+        run: |
+          node --test scripts/tests/verify-m8-failback-attestation.test.mjs scripts/tests/consume-m8-failback-challenge.test.mjs scripts/tests/revalidate-m8-failback-review.test.mjs
+          python3 -m unittest discover -s tests -p 'test_vps_m8_failback_workflow.py' -v
 
       - name: Validate YAML files
         run: |

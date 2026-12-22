@@ -248,3 +248,45 @@ O [catálogo do App no cliente](https://help.openai.com/en/articles/12584461-con
 precisa ser conferido separadamente após a seleção. O healthcheck local
 não demonstra que o cliente recebeu o schema, usou o vínculo correto ou
 conseguiu emitir uma atestação. M8 permanece **NO-GO**.
+
+## Revisão e validade do preflight em 22/12/2026
+
+Às 04:14 UTC a API de Environments informou para `m8-failback` um reviewer
+(o proprietário), `prevent_self_review=true` e `can_admins_bypass=true`.
+A listagem de colaboradores devolveu somente o proprietário. O
+[controle do GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+impede que o iniciador aprove o próprio job. O
+[privilégio administrativo](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)
+exige tratamento como exceção. Não foi usado, e nenhuma proteção foi alterada.
+
+O primeiro job confere a prova e o run emissor antes do download, baixa o
+artefato esperado, verifica novamente a assinatura e compara o nonce. Depois
+do DELETE com HTTP 204, a mesma validação de admissão é reaplicada por GET
+ao run e à listagem de artefatos. Só a listagem válida, completa e vazia
+satisfaz o teste de rejeição. Erro de API, resposta ambígua, expiração ou
+artefato ainda presente impedem o avanço. O resumo distingue consumo de
+rejeição na admissão. Esse readback interno não constitui um segundo disparo
+independente. Para evidência de ponta a ponta registrar o run positivo e a
+recusa de uma segunda submissão da mesma prova válida e ainda recente.
+
+Apenas o horário de criação do challenge verificado passa do primeiro job
+ao segundo. Após a espera no Environment, o segundo job consulta o
+[histórico de revisão do próprio run](https://docs.github.com/en/rest/actions/workflow-runs#get-the-review-history-for-a-workflow-run)
+com permissão `actions:read`. Exige aprovação humana identificável para o
+Environment `m8-failback` de ID `31533637389`, independente do iniciador.
+Rejeita reexecução, ausência de registro, bypass explícito, bot, divergência
+de identidade ou ambiguidade. Confere a idade do challenge e verifica de novo
+a prova assinada antes do passo que recebe a credencial Cloudflare. Expiração
+requer novo challenge e nova prova. A ação continua somente de leitura na
+Cloudflare. Essa verificação não substitui nem modifica as regras da plataforma.
+
+O [run anterior 50823061157](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/50823061157)
+teve revisão e disparo pelo mesmo usuário. A reprodução local com os campos
+de identidade pseudonimizados e a igualdade preservada recusou essa combinação
+com `INDEPENDENT_REVIEW_REQUIRED`. Isso preserva o valor histórico daquele
+preflight de leitura e explicita por que ele não autoriza uma troca.
+
+Não há segundo operador disponível para o procedimento normal observado.
+A solução requer um revisor independente elegível e designado conforme a
+governança aplicável. Testes isolados e o ajuste do workflow não constituem
+essa aprovação. M8 continua **NO-GO**.
