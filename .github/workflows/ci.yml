@@ -196,6 +196,9 @@ jobs:
       - name: Verify M8 read-only MCP and OAuth contract fixture
         run: python3 -m unittest discover -s tests -p 'test_vps_m8_contract_probe.py' -v
 
+      - name: Verify offline M8 passive baseline accounting
+        run: python3 -m unittest discover -s tests -p 'test_vps_m8_passive_baseline.py' -v
+
       - name: Verify isolated M8 failback guard fixture
         run: python3 -m unittest discover -s tests -p 'test_vps_m8_failback_guard_fixture.py' -v
 
@@ -357,6 +360,9 @@ jobs:
 
       - name: Verify M8 read-only MCP and OAuth contract fixture
         run: python3 -m unittest discover -s tests -p 'test_vps_m8_contract_probe.py' -v
+
+      - name: Verify offline M8 passive baseline accounting
+        run: python3 -m unittest discover -s tests -p 'test_vps_m8_passive_baseline.py' -v
 
       - name: Verify isolated M8 failback guard fixture
         run: python3 -m unittest discover -s tests -p 'test_vps_m8_failback_guard_fixture.py' -v
