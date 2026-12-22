@@ -1065,3 +1065,13 @@ mockada e revisor simulado. Ele verifica regressões no código e no harness; n�
 é evidência de consumo/replay em Actions com challenge real, revisão
 independente real ou bloqueio de uma troca real de rota. O gate operacional de
 failback permanece aberto e M8 continua **NO-GO**.
+
+### Readback passivo via runner CI — 22/12/2026 12:11 UTC
+
+O workflow manual [M8 passive baseline readback](https://github.com/vinicius-ssantos/personal-platform-infra/actions/runs/51054191946)
+foi executado em `main` no runner self-hosted `infra-ci`. A consulta terminou
+com código 2 e a única saída sanitizada foi `M8_PASSIVE=UNAVAILABLE M8=NO-GO`;
+nenhum artifact de relatório foi produzido. O script não informa qual
+dependência da leitura falhou, então não atribuo causa. Não foi adicionada
+amostra nem enviada carga MCP. O último relatório válido continua sendo o
+recorte até 22/12 04:00 UTC; baseline e SLO seguem não aprovados.
