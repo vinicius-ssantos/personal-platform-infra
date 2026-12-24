@@ -72,6 +72,8 @@ spec:
                 secretKeyRef: {name: ao-claude-oauth, key: token}
             - {name: HTTPS_PROXY, value: "http://ao-egress-proxy.engineering.svc.cluster.local:3129"}
             - {name: NO_PROXY, value: "127.0.0.1"}
+            # Modelo mais barato, a pedido do operador: poupa a franquia da assinatura.
+            - {name: AO_CLAUDE_MODEL, value: haiku}
           resources:
             requests: {cpu: 50m, memory: 256Mi}
             limits: {cpu: 500m, memory: 768Mi}
