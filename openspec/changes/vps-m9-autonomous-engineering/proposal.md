@@ -2,7 +2,7 @@
 
 Issue coordenadora: https://github.com/vinicius-ssantos/platform-vps-operations/issues/9.
 
-Estado: **onda 1 aprovada pelo operador em 24/12/2026**. Código e manifestos em branch; nada aplicado na VPS.
+Estado: **onda 1 aprovada pelo operador em 24/12/2026**. Implantada e ensaiada na VPS; aguarda aceite (C6).
 
 ## Levantamento (24/12/2026)
 
