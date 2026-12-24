@@ -1,6 +1,6 @@
 # VPS-M9, onda 2: o orquestrador abre um PR
 
-Status: fatia 1 implementada no código (agent-orchestrator, branch `claude/admiring-johnson-0md5ct`), 52 testes; mergeada e implantada em 24/12 (`80b6803`), worker de PR desligado à espera do token. A onda 1 continua encerrada, com a dispensa de EK, AES e Git Authority registrada.
+Status: fatia 1 implementada no código (agent-orchestrator, branch `claude/admiring-johnson-0md5ct`), 52 testes; mergeada e implantada em 24/12 (`80b6803`), worker de PR ligado e verificado no GitHub real. A onda 1 continua encerrada, com a dispensa de EK, AES e Git Authority registrada.
 
 ## Caso de uso que define "pronto"
 O operador pede uma correção de documentação e o orquestrador abre um PR para ele revisar. Nunca faz merge.
@@ -29,7 +29,6 @@ O orquestrador não tem modelo de linguagem: **o texto da correção vem de quem
 - Rollback: imagem anterior por digest; revogar o token.
 
 ## Falta na fatia 1
-- Secret do token, grant de PR e ligar o worker.
 - Verificação contra o GitHub real (só foi usado um simulado).
 - Texto idêntico ao atual não gera commit; a tarefa esgota as tentativas e falha.
 
@@ -40,4 +39,11 @@ Merge; criar o token (o operador cria, nunca pelo chat); proxy de saída, migra�
 - Captura local cifrada antes: `postgres-20261224T191446Z-f16903349601447aa3fc4ff75882385d.tar.gpg`, SHA-256 `186195e3ef33dd2d0f0d80d7784e57b69023ff39ee717e8daaa2f765aacc81f1` (restauração não ensaiada).
 - Migração V5 aplicada; coordenador, worker e proxy Running.
 - Proxy: `api.github.com` 200; `example.com` e `github.com` 403. O proxy foi morto por memória com 128 Mi e passou a 256 Mi.
-- Não verificado: NetworkPolicy a partir do worker de PR, GitHub real e rollback.
+- Não verificado: rollback.
+
+## Primeiro PR real (24/12/2026)
+- Token fine-grained criado pelo operador e gravado em `engineering/ao-github`; validade escolhida pelo operador, não conferida.
+- Grant `54380ff8-6fd1-4844-b3e6-4a8784b85fb0` (167 h, budget `pr-20261224`, 10 unidades), só para `vinicius-ssantos/ao-pr-teste`.
+- Objetivo `pr-teste-1` concluído: https://github.com/vinicius-ssantos/ao-pr-teste/pull/1, aberto, não mesclado, um arquivo (`docs/teste.md`), saída pelo proxy.
+- `main` do repositório de teste sem ruleset (plano gratuito não aplica em repositório privado).
+- Não ensaiado: repetição após falha, revogação em produção e rollback.
