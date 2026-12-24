@@ -19,8 +19,8 @@ Cada item tem critério verificável e rollback.
 - [x] C3 Delegação e limites: repetir os negativos de A2 e A3 no serviço implantado.
 - [x] C4 Evidências: journal exportado, sem segredos, ligado ao digest e ao commit.
 - [x] C5 Backup e restauração do banco em destino isolado.
-- [ ] C6 Aceite do operador; atualizar roadmap e README, fechar issue #9 e milestone.
+- [x] C6 Aceite do operador; atualizar roadmap e README, fechar issue #9 e milestone.
 
 ## Andamento (24/12/2026)
 
-A1 a C5 executadas; detalhes, ressalvas e o que não foi verificado em `evidence.md`. B3 expõe métricas, mas elas não são coletadas. Falta C6.
+A1 a C5 executadas; detalhes, ressalvas e o que não foi verificado em `evidence.md`. B3 expõe métricas, mas elas não são coletadas. C6: operador aceitou em 24/12/2026.

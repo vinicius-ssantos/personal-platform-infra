@@ -2,7 +2,7 @@
 
 Issue coordenadora: https://github.com/vinicius-ssantos/platform-vps-operations/issues/9.
 
-Estado: **onda 1 aprovada pelo operador em 24/12/2026**. Implantada e ensaiada na VPS; aguarda aceite (C6).
+Estado: **onda 1 aprovada pelo operador em 24/12/2026**. Implantada, ensaiada e **aceita pelo operador em 24/12/2026**.
 
 ## Levantamento (24/12/2026)
 
@@ -22,7 +22,7 @@ AO como serviço interno no namespace `engineering`: um coordenador e um worker,
 
 ## Adiado, não executado (depende de aprovação)
 
-- Integração com EK e Git Authority (adiada com a aprovação da onda 1; dispensado, não executado).
+- Integração com EK, AES e Git Authority: **dispensado, não executado** (24/12/2026, aceite do operador). Motivo: EK só tem piloto local, AES é um padrão em DRAFT e Git Authority está em `NO_GO`; não há o que integrar com segurança nesta milestone.
 - AO-12 e qualquer worker que execute código ou altere workspace.
 - AES: usado só como referência para o formato das evidências.
 
