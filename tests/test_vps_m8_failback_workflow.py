@@ -35,6 +35,8 @@ class FailbackWorkflow(unittest.TestCase):
         step = next(s for s in job["steps"] if s.get("id") == "consume")
         self.assertEqual(step["shell"], "bash")
         body = step["run"]
+        self.assertLess(body.index("--check-intent"), body.index("--consume"))
+        self.assertIn("steps.consume.outputs.consumed_ms", job["outputs"]["consumed_ms"])
         self.assertLess(body.index("--inspect"), body.index("gh run download"))
         self.assertLess(body.index("gh run download"), body.rindex("verify-m8-failback-attestation"))
         self.assertLess(body.rindex("verify-m8-failback-attestation"), body.index("--consume"))
@@ -43,7 +45,7 @@ class FailbackWorkflow(unittest.TestCase):
         job = self.read
         self.assertEqual(job["environment"], "m8-failback")
         self.assertEqual(job["needs"], self.source)
-        self.assertEqual(job["permissions"], {"contents": "read", "actions": "read"})
+        self.assertEqual(job["permissions"], {"contents": "read"})
         self.assertNotIn("env", job)
         checkout, verify, read = job["steps"]
         self.assertNotIn("secrets.", str([checkout, verify]))
@@ -51,6 +53,10 @@ class FailbackWorkflow(unittest.TestCase):
         self.assertIn("revalidate-m8-failback-review.mjs", verify["run"])
         self.assertIn(f"needs.{self.source}.outputs.issued_ms",
                       verify["env"]["M8_VERIFIED_CHALLENGE_ISSUED_MS"])
+        self.assertIn(f"needs.{self.source}.outputs.consumed_ms",
+                      verify["env"]["M8_CHALLENGE_CONSUMED_MS"])
+        self.assertIn("inputs.confirmation", verify["env"]["M8_FAILBACK_CONFIRMATION"])
+        self.assertIn("inputs.reason", verify["env"]["M8_FAILBACK_REASON"])
         self.assertIn("secrets.CLOUDFLARE_API_TOKEN", read["env"]["CLOUDFLARE_API_TOKEN"])
         self.assertIn("verify-m8-cloudflare-tunnel-scope.ps1", read["run"])
         self.assertIn("-RouteOnly", read["run"])

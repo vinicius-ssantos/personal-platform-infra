@@ -166,7 +166,7 @@ async function main() {
   }
   if (process.argv[2] !== "--consume" || !process.env.GITHUB_OUTPUT) fail("INVALID_CONSUME_CONTEXT");
   const result = await consumeFailbackChallenge(options);
-  appendFileSync(process.env.GITHUB_OUTPUT, `issued_ms=${result.createdAt}\n`);
+  appendFileSync(process.env.GITHUB_OUTPUT, `issued_ms=${result.createdAt}\nconsumed_ms=${Date.now()}\n`);
   process.stdout.write(
     `FAILBACK_CHALLENGE=CONSUMED run_id=${result.challengeRunId} age_seconds=${result.ageSeconds}\n` +
     "FAILBACK_REPLAY=REJECTED reason=CHALLENGE_ALREADY_USED_OR_MISSING admission=read_only\n",

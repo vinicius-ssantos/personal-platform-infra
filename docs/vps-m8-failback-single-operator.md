@@ -9,11 +9,29 @@ O workflow `m8-failback-guard.yml` é somente leitura: ele não troca a rota.
 O proprietário pode operar e administrar Cloudflare. O acesso de
 superadministrador é uma exceção de recuperação de emergência, não uma prova
 de que o guard bloqueia todas as alterações. No procedimento normal, somente
-uma troca submetida ao guard qualificado poderá mudar o destino. O controle
-atual exige um reviewer GitHub e proíbe autoaprovação; esta configuração não
-foi alterada para contornar o controle existente. Antes de operar com uma só
-pessoa, é necessário definir e configurar uma proteção compatível com operador
-único, preservando auditoria e sem ignorar regras de revisão existentes.
+uma troca submetida ao guard qualificado poderá mudar o destino. O proprietário
+decidiu adotar a regra de operador único abaixo no lugar do segundo revisor.
+
+## Regra de operador único
+
+- O Environment `m8-failback` fica sem reviewer obrigatório e com **wait timer
+  de 5 minutos**, restrito à `main`. A configuração é manual, nas settings do
+  GitHub; este repositório não a aplica.
+- O disparo exige `confirmation=FAILBACK` e um motivo de 10 a 200 caracteres.
+  Ambos são conferidos antes de consumir o desafio.
+- Depois da espera, o job confere que passaram ao menos 5 minutos desde o
+  consumo do desafio (falha se o timer não estiver configurado) e revalida a
+  prova.
+- Continuam valendo assinatura Ed25519, desafio de uso único, validade de 15
+  minutos, execução só na `main` e sem re-run. Dispare o guard até cerca de 9
+  minutos depois de emitir o desafio e a prova, ou a espera os fará expirar.
+- O resumo do run registra operador, horário e motivo. O repositório é público:
+  não escreva dados sensíveis no motivo.
+
+Risco aceito: não há segunda conferência. Quem controlar a conta do proprietário
+passa pelo guard sozinho. Isso não qualifica o gate de failback: seguem
+pendentes o ensaio real no Actions, a ferramenta de atestação no cliente e o
+caminho efetivo de troca. M8 continua **NO-GO**.
 
 Em emergência, o superadministrador pode restaurar serviço diretamente; registrar
 horário UTC, motivo, operador, destino anterior e novo, referência da mudança e
