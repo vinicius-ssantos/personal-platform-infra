@@ -1119,3 +1119,22 @@ O operador só usará o Gateway no dia a dia depois de a M8 terminar, então nã
 - Pendente: o manifesto `k8s/overlays/m8-gateway-runtime-canary` mostra menos ferramentas e upstreams que o runtime; reconciliar antes do aceite.
 
 M8 permanece **NO-GO**: faltam atestação no cliente, ensaio do guard, caminho de troca de rota e aceite final.
+
+## Fechamento da M8 — 24/12/2026
+
+Primeira onda: Gateway, GitHub MCP e Repo Research. Sandbox, workspace e demais upstreams ficam fora. O aceite do operador se efetiva com o merge deste registro e substitui os `NO-GO` anteriores.
+
+| Critério da proposta | Situação |
+|---|---|
+| Digests e revisão OCI por serviço | evidência anterior neste documento; não reconferidos hoje |
+| MCP/OAuth com isolamento e negativos | nove ferramentas respondem; negativos fora da allowlist antes da troca dos PATs |
+| Orçamento agregado | ensaio sintético 480/480 e SLO aprovado |
+| Migração de estado | grants não migram entre emissores; nova autorização exigida |
+| Rollback | retorno de rota ensaiado em 19/12; failback manual ensaiado hoje, do conjunto e não por serviço |
+
+Pendências pós-GO, que não bloqueiam o fechamento:
+
+- Validar o SLO com uso real por 7 dias (24 a 31/12); estouro abre ajuste ou failback.
+- Renovar os PATs antes de 31/12/2026.
+- Os manifestos públicos não refletem o overlay privado em execução.
+- O failback depende do PC do operador ligado.

@@ -21,7 +21,16 @@ Riscos aceitos pelo operador: failback manual, com novo login; nenhuma verifica�
 
 O workflow `m8-failback-guard.yml` não é requisito de aceite e não troca rotas.
 
-Ensaio pendente: reconectar o legado pelo cliente Claude e registrar o resultado.
+### Ensaio de 24/12/2026
+
+- O operador fez autorização nova no legado pelo cliente Claude (client ID `chatgpt`, login e consentimento).
+- `gateway.status`: `central-mcp-gateway` local v0.55.0, `ready`, catálogo `ff741c2f83053bf9`; GitHub e Repo Research `available`.
+- `repo.list_files` em `vinicius-ssantos/personal-platform-infra` retornou a árvore da `main`.
+- O fixture do canário (`test-repo-delete-me`) foi negado no legado: as allowlists de repositórios são diferentes.
+- `workspace` respondeu `unreachable`; está fora da M8.
+- Logo depois, `gateway.status` no M8 seguiu `ready` (v0.54.0).
+
+Atenção: o legado tem owner mode ativo, com ações destrutivas e publicação externa permitidas. Desconectar ou restringir o conector quando não estiver em uso.
 
 ## Autoridade e emergência
 
