@@ -79,17 +79,22 @@ metadata:
 data:
   squid.conf: |
     http_port 3128
+    http_port 3129
     visible_hostname ao-egress-proxy
 
     acl CONNECT method CONNECT
     acl SSL_ports port 443
     acl allowed_github_api dstdomain -n api.github.com
+    acl allowed_anthropic_api dstdomain -n api.anthropic.com
+    acl from_pr localport 3128
+    acl from_claude localport 3129
 
     http_access deny !CONNECT
     http_access deny CONNECT !SSL_ports
     http_access deny to_localhost
     http_access deny to_linklocal
-    http_access allow CONNECT allowed_github_api
+    http_access allow CONNECT from_pr allowed_github_api
+    http_access allow CONNECT from_claude allowed_anthropic_api
     http_access deny all
 
     cache deny all
@@ -127,6 +132,7 @@ spec:
           args: ["rm -f /tmp/squid.pid && exec /usr/sbin/squid -N -f /etc/squid/squid.conf"]
           ports:
             - {name: proxy, containerPort: 3128}
+            - {name: proxy-claude, containerPort: 3129}
           readinessProbe:
             tcpSocket: {port: proxy}
             periodSeconds: 5
@@ -155,6 +161,7 @@ spec:
   selector: {app: ao-egress-proxy}
   ports:
     - {name: proxy, port: 3128, targetPort: proxy}
+    - {name: proxy-claude, port: 3129, targetPort: proxy-claude}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -188,6 +195,11 @@ spec:
             matchLabels: {app: ao-pr-worker}
       ports:
         - {protocol: TCP, port: 3128}
+    - from:
+        - podSelector:
+            matchLabels: {app: ao-claude-worker}
+      ports:
+        - {protocol: TCP, port: 3129}
   egress:
     - to:
         - namespaceSelector:
