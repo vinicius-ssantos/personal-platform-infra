@@ -13,7 +13,7 @@ patches:
     patch: |-
       - op: replace
         path: /data/GITHUB_ALLOWED_REPOS
-        value: vinicius-ssantos/test-repo-delete-me
+        value: vinicius-ssantos/personal-platform-infra,vinicius-ssantos/platform-vps-operations,vinicius-ssantos/agent-orchestrator,vinicius-ssantos/central-mcp-gateway,vinicius-ssantos/github-unified-mcp,vinicius-ssantos/repo-research-mcp,vinicius-ssantos/engineering-knowledge-engine,vinicius-ssantos/test-repo-delete-me
   - target:
       kind: Deployment
       name: github-unified-mcp
@@ -37,7 +37,7 @@ patches:
         value: m8-runtime-research-canary
       - op: replace
         path: /spec/template/spec/containers/0/env/4/value
-        value: '["vinicius-ssantos/test-repo-delete-me"]'
+        value: '["vinicius-ssantos/personal-platform-infra","vinicius-ssantos/platform-vps-operations","vinicius-ssantos/agent-orchestrator","vinicius-ssantos/central-mcp-gateway","vinicius-ssantos/github-unified-mcp","vinicius-ssantos/repo-research-mcp","vinicius-ssantos/engineering-knowledge-engine","vinicius-ssantos/test-repo-delete-me"]'
       - op: replace
         path: /spec/template/spec/containers/0/env/5/valueFrom/secretKeyRef/name
         value: m8-runtime-research-canary
