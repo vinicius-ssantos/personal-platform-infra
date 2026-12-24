@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
 import { consumeFailbackChallenge } from "../consume-m8-failback-challenge.mjs";
-import { assertChallengeFresh, assertIndependentReview } from "../revalidate-m8-failback-review.mjs";
+import { assertChallengeFresh, assertMandatoryWait, assertOperatorIntent } from "../revalidate-m8-failback-review.mjs";
 import { verifyFailbackAttestation, verifyGrantBoundAttestation } from "../verify-m8-failback-attestation.mjs";
 import { args, CHALLENGE, fixture, NOW } from "./m8-challenge.fixture.mjs";
 
@@ -14,10 +14,6 @@ const target = Object.freeze({
   resource: "https://m8-gateway.vinissiuss.io/mcp",
   version: "0.55.0", // reviewed M8 legacy candidate version in the fixture
 });
-const reviewer = {
-  user: { type: "User", id: 200, login: "reviewer" }, state: "approved",
-  environments: [{ id: 31533637389, name: "m8-failback" }],
-};
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const publicKeyB64 = publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
 const now = NOW / 1000;
@@ -137,10 +133,11 @@ async function lab(t, faults = {}) {
     return applied;
   }
 
-  async function exercise({ signed = proof(), reviews = [reviewer], delay = 0 } = {}) {
+  async function exercise({ signed = proof(), confirmation = "FAILBACK", waited = 300000, delay = 0 } = {}) {
+    assertOperatorIntent(confirmation, "ensaio isolado de failback");
     verifyGrantBoundAttestation(signed);
     const receipt = await consumeFailbackChallenge(args(state));
-    assertIndependentReview(reviews, "100", "operator");
+    assertMandatoryWait(String(NOW - waited), NOW);
     const initial = { name: "m8", version: 14 };
     await readback(initial);
     const actionTime = NOW + delay;
@@ -187,9 +184,8 @@ for (const [label, change, reason] of [
 
 for (const [label, options, reason] of [
   ["no signature", { signed: { ...proof(), attestation: undefined } }, /MALFORMED_ATTESTATION/],
-  ["no reviewer", { reviews: [] }, /INDEPENDENT_REVIEW_REQUIRED/],
-  ["self approval", { reviews: [{ ...reviewer, user: { ...reviewer.user, id: 100 } }] },
-    /INDEPENDENT_REVIEW_REQUIRED/],
+  ["no confirmation", { confirmation: "" }, /CONFIRMATION_REQUIRED/],
+  ["a shortened wait", { waited: 299999 }, /MANDATORY_WAIT_NOT_ELAPSED/],
   ["expired challenge", { delay: 840001 }, /CHALLENGE_EXPIRED_DURING_REVIEW/],
   ["grant aged during review", { delay: 2000, signed: proof({ authorized_at: now - 899 }) },
     /INVALID_OR_STALE_GRANT/],

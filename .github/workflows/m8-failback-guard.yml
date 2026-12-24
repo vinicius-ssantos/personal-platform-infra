@@ -15,6 +15,14 @@ on:
         description: 'Ed25519 proof returned by gateway.confirm_failback_readiness; expires after 15 minutes'
         type: string
         required: true
+      confirmation:
+        description: 'Type FAILBACK to confirm (single-operator gate)'
+        type: string
+        required: true
+      reason:
+        description: 'Why fail back, 10-200 chars of plain text; visible in the public run summary'
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -29,6 +37,7 @@ jobs:
       cancel-in-progress: false
     outputs:
       issued_ms: ${{ steps.consume.outputs.issued_ms }}
+      consumed_ms: ${{ steps.consume.outputs.consumed_ms }}
     permissions:
       actions: write
       contents: read
@@ -47,7 +56,10 @@ jobs:
           M8_FAILBACK_CHALLENGE_RUN_ID: ${{ inputs.legacy_oauth_challenge_run_id }}
           M8_FAILBACK_CHALLENGE: ${{ inputs.legacy_oauth_challenge }}
           M8_FAILBACK_ATTESTATION: ${{ inputs.legacy_oauth_attestation }}
+          M8_FAILBACK_CONFIRMATION: ${{ inputs.confirmation }}
+          M8_FAILBACK_REASON: ${{ inputs.reason }}
         run: |
+          node ./scripts/revalidate-m8-failback-review.mjs --check-intent
           if [[ ! "$M8_FAILBACK_CHALLENGE_RUN_ID" =~ ^[0-9]{1,20}$ ]]; then
             echo 'FAILBACK_CHALLENGE=FAIL code=INVALID_RUN_ID' >&2
             exit 1
@@ -71,7 +83,6 @@ jobs:
     timeout-minutes: 5
     environment: m8-failback
     permissions:
-      actions: read
       contents: read
     steps:
       - name: Checkout approved default branch
@@ -79,11 +90,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Recheck independent review and fresh proof after the Environment wait
+      - name: Enforce the single-operator wait and recheck the proof
         shell: bash
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           M8_VERIFIED_CHALLENGE_ISSUED_MS: ${{ needs.validate-legacy-client-authorization.outputs.issued_ms }}
+          M8_CHALLENGE_CONSUMED_MS: ${{ needs.validate-legacy-client-authorization.outputs.consumed_ms }}
+          M8_FAILBACK_CONFIRMATION: ${{ inputs.confirmation }}
+          M8_FAILBACK_REASON: ${{ inputs.reason }}
           M8_FAILBACK_CHALLENGE: ${{ inputs.legacy_oauth_challenge }}
           M8_FAILBACK_ATTESTATION: ${{ inputs.legacy_oauth_attestation }}
         run: node ./scripts/revalidate-m8-failback-review.mjs | tee -a "$GITHUB_STEP_SUMMARY"
