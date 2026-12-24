@@ -1,6 +1,6 @@
 # VPS-M9, onda 2: o orquestrador abre um PR
 
-Status: fatia 1 implementada no código (agent-orchestrator, branch `claude/admiring-johnson-0md5ct`), 52 testes, sem merge nem implantação. A onda 1 continua encerrada, com a dispensa de EK, AES e Git Authority registrada.
+Status: fatia 1 implementada no código (agent-orchestrator, branch `claude/admiring-johnson-0md5ct`), 52 testes; mergeada e implantada em 24/12 (`80b6803`), worker de PR desligado à espera do token. A onda 1 continua encerrada, com a dispensa de EK, AES e Git Authority registrada.
 
 ## Caso de uso que define "pronto"
 O operador pede uma correção de documentação e o orquestrador abre um PR para ele revisar. Nunca faz merge.
@@ -29,9 +29,15 @@ O orquestrador não tem modelo de linguagem: **o texto da correção vem de quem
 - Rollback: imagem anterior por digest; revogar o token.
 
 ## Falta na fatia 1
-- Proxy de saída e NetworkPolicy, Deployment do worker de PR, Secret do token.
+- Secret do token, grant de PR e ligar o worker.
 - Verificação contra o GitHub real (só foi usado um simulado).
 - Texto idêntico ao atual não gera commit; a tarefa esgota as tentativas e falha.
 
 ## Portões (pedem aprovação)
 Merge; criar o token (o operador cria, nunca pelo chat); proxy de saída, migração e implantação na VPS.
+
+## Evidência da implantação (24/12/2026)
+- Captura local cifrada antes: `postgres-20261224T191446Z-f16903349601447aa3fc4ff75882385d.tar.gpg`, SHA-256 `186195e3ef33dd2d0f0d80d7784e57b69023ff39ee717e8daaa2f765aacc81f1` (restauração não ensaiada).
+- Migração V5 aplicada; coordenador, worker e proxy Running.
+- Proxy: `api.github.com` 200; `example.com` e `github.com` 403. O proxy foi morto por memória com 128 Mi e passou a 256 Mi.
+- Não verificado: NetworkPolicy a partir do worker de PR, GitHub real e rollback.
