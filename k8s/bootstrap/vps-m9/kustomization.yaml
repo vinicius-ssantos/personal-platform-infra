@@ -4,8 +4,8 @@ resources:
   - controls.yaml
   - workloads.yaml
   - pr.yaml
-# Imagem privada, sem secret de pull no cluster: o manifesto amd64 do commit 80b6803 do
+# Imagem privada, sem secret de pull no cluster: o manifesto amd64 do commit b72f95c do
 # agent-orchestrator (workflow Imagem) é importado no containerd do nó antes do apply.
 images:
   - name: ghcr.io/vinicius-ssantos/agent-orchestrator
-    digest: sha256:90ffba8e4103e3f4bb04b049188a31d1e843bc38c3d030ea71c6fab4e2dd4abb
+    digest: sha256:d1ea53f6f844a7974bdb42fd80e6c1d3bfc0ede5bdc4c49dd02ebd097bfe528d
