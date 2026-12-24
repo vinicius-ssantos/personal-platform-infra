@@ -47,3 +47,9 @@ Merge; criar o token (o operador cria, nunca pelo chat); proxy de saída, migra�
 - Objetivo `pr-teste-1` concluído: https://github.com/vinicius-ssantos/ao-pr-teste/pull/1, aberto, não mesclado, um arquivo (`docs/teste.md`), saída pelo proxy.
 - `main` do repositório de teste sem ruleset (plano gratuito não aplica em repositório privado).
 - Não ensaiado: repetição após falha, revogação em produção e rollback.
+
+## Fatia 2: regras locais (24/12/2026)
+- `pr-regras-v1` (agent-orchestrator `b72f95c`): recusa segredo aparente e os arquivos `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`. O AES está em rascunho, sem regras executáveis: isto é substituto, não integração.
+- Na VPS: recusa de um valor fabricado com formato de token; PR legítimo https://github.com/vinicius-ssantos/ao-pr-teste/pull/2 aberto, não mesclado.
+- Sem migração de banco. Rollback: digest anterior (`90ffba8e…`), não ensaiado.
+- Limite: a detecção por padrão não pega todo segredo.
