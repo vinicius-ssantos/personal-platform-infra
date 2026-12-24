@@ -1,9 +1,12 @@
 # VPS-M9, onda 2: o orquestrador abre um PR
 
-Status: proposta. Nada implementado. A onda 1 continua encerrada, com a dispensa de EK, AES e Git Authority registrada.
+Status: fatia 1 implementada no código (agent-orchestrator, branch `claude/admiring-johnson-0md5ct`), 52 testes, sem merge nem implantação. A onda 1 continua encerrada, com a dispensa de EK, AES e Git Authority registrada.
 
 ## Caso de uso que define "pronto"
 O operador pede uma correção de documentação e o orquestrador abre um PR para ele revisar. Nunca faz merge.
+
+## Quem consome
+Agentes nas contas do operador (Claude Agent SDK e Codex SDK) redigem o texto e chamam `pr`. O orquestrador não guarda chave de modelo. Adaptadores para os SDKs são fatia posterior.
 
 ## Fatias, na ordem
 1. **Ação real.** Ferramenta `github.pr`: recebe arquivo e conteúdo novo (até 4096 bytes), cria branch com nome derivado de objetivo e tarefa, um commit e um PR.
@@ -24,6 +27,11 @@ O orquestrador não tem modelo de linguagem: **o texto da correção vem de quem
 - Testes com GitHub simulado: PR criado uma vez, mesmo com queda do worker no meio; grant revogado não chama a API; caminho fora da lista é recusado.
 - Na VPS: um PR real em repositório de teste.
 - Rollback: imagem anterior por digest; revogar o token.
+
+## Falta na fatia 1
+- Proxy de saída e NetworkPolicy, Deployment do worker de PR, Secret do token.
+- Verificação contra o GitHub real (só foi usado um simulado).
+- Texto idêntico ao atual não gera commit; a tarefa esgota as tentativas e falha.
 
 ## Portões (pedem aprovação)
 Merge; criar o token (o operador cria, nunca pelo chat); proxy de saída, migração e implantação na VPS.
