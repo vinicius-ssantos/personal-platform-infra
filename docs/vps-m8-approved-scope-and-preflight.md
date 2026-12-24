@@ -1098,3 +1098,24 @@ representatividade, taxa de erro ou SLO. `baseline_approved=false`,
 `slo_approved=false` e M8 permanece **NO-GO**.
 
 `REPORT_SHA256=a827d2db0401bc56816c34a612a8029a43d8975ffd7b8eaf003d70276560be21`.
+
+## SLO aprovado e readback operacional — 24/12/2026
+
+### Decisão do operador
+O operador só usará o Gateway no dia a dia depois de a M8 terminar, então não haverá baseline de uso natural antes do GO. Aprovado em 24/12/2026:
+
+- SLO de leitura: p95 até 500 ms, p99 até 1000 ms e taxa de erro até 1%.
+- Base: ensaio sintético de 480 chamadas, zero erros, p95 405,6 ms e p99 570,1 ms.
+- Validação com uso real nos 7 dias após o GO, incluindo leitura de repositórios; estouro do SLO abre avaliação de ajuste ou failback.
+- A janela passiva até 28/12 deixa de ser gate. Risco aceito: carga sintética pode não refletir o uso real.
+
+### Evidência do dia
+- Leitura passiva até 14:52:30 UTC: 8357/8357 scrapes, 10 incrementos, todos nas primeiras 24 h. Depois disso, testes e reinícios entraram nas métricas; não tratar como uso natural.
+- Adicionado `https://claude.ai/api/mcp/auth_callback` a `GATEWAY_OAUTH_ALLOWED_REDIRECT_URIS`, mantendo o callback do ChatGPT; Gateway reiniciado. Desfazer removendo só esse valor.
+- Cliente Claude conectado com `m8-canary-client` (PKCE, sem secret).
+- PATs `TOKEN_METADATA` (com Issues: Read) e `TOKEN_CONTENT` regenerados e aplicados com o helper de provisionamento; GitHub MCP, Repo Research e Gateway reiniciados, `/readyz` 200. **Expiram em 31/12/2026**: renovar antes.
+- As nove ferramentas expostas responderam no fixture permitido; repositórios fora da allowlist foram negados (testado antes da troca dos tokens).
+- `repo.search`, `repo.fetch` e `repo.repository_overview` exigem reenvio com `confirmation_token` por causa de `content_trust_enforcement`; comportamento esperado.
+- Pendente: o manifesto `k8s/overlays/m8-gateway-runtime-canary` mostra menos ferramentas e upstreams que o runtime; reconciliar antes do aceite.
+
+M8 permanece **NO-GO**: faltam atestação no cliente, ensaio do guard, caminho de troca de rota e aceite final.
