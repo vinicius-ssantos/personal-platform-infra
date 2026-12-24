@@ -2,7 +2,7 @@
 
 Issue coordenadora: https://github.com/vinicius-ssantos/platform-vps-operations/issues/9.
 
-Estado: **proposta, aguardando aprovação do operador**. Nada implementado.
+Estado: **onda 1 aprovada pelo operador em 24/12/2026**. Código e manifestos em branch; nada aplicado na VPS.
 
 ## Levantamento (24/12/2026)
 
@@ -22,7 +22,7 @@ AO como serviço interno no namespace `engineering`: um coordenador e um worker,
 
 ## Adiado, não executado (depende de aprovação)
 
-- Integração com EK e Git Authority.
+- Integração com EK e Git Authority (adiada com a aprovação da onda 1; dispensado, não executado).
 - AO-12 e qualquer worker que execute código ou altere workspace.
 - AES: usado só como referência para o formato das evidências.
 

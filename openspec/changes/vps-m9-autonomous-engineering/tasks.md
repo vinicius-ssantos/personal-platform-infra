@@ -20,3 +20,11 @@ Cada item tem critério verificável e rollback.
 - [ ] C4 Evidências: journal exportado, sem segredos, ligado ao digest e ao commit.
 - [ ] C5 Backup e restauração do banco em destino isolado.
 - [ ] C6 Aceite do operador; atualizar roadmap e README, fechar issue #9 e milestone.
+
+## Andamento (24/12/2026)
+
+A1 a A4 estão na branch `claude/admiring-johnson-0md5ct` do agent-orchestrator, ainda sem PR nem CI. Verificado localmente: 44 testes contra PostgreSQL, fumaça com containers, retomada após matar o worker, rejeição do worker antigo e scan sem CRITICAL ou HIGH.
+
+A2 e A3 usam grant local criado pelo operador e unidades de laboratório. AO-11 e AO-13 continuam abertas no agent-orchestrator.
+
+B1 a B3: manifestos em `k8s/bootstrap/vps-m9/` e `scripts/provision-vps-m9.sh`, ensaiados contra banco descartável; sem server dry-run.
