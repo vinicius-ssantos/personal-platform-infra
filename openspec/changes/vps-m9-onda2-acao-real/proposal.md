@@ -58,3 +58,12 @@ Merge; criar o token (o operador cria, nunca pelo chat); proxy de saída, migra�
 - Código mergeado no agent-orchestrator (PR 52): consome o contrato v1 e anexa ao PR só `caminho:linhas`; falha do KE não impede o PR.
 - **Não implantada nem ligada.** O KE só escuta em `127.0.0.1`, não tem imagem e não está na VPS. Testada apenas contra servidor simulado.
 - Para ligar: empacotar e implantar o KE (repositório de outro agente), ingerir o repositório-alvo, emitir concessão e definir `AO_KE_*` no worker de PR, com NetworkPolicy entre os dois.
+
+## Executor Claude pela assinatura: implantado em 24/12/2026
+Aprovado pelo operador antes de aplicar (PR 481). Imagens do commit `25dee20` do agent-orchestrator.
+- Captura local do banco antes: `postgres-20261224T223047Z-114b59c77fef4c7c846b28b04eaf20f7.tar.gpg` (restore não ensaiado). Esquema na versão 6.
+- Secrets fora do Git: `ao-claude-oauth` (criado pelo operador) e `ao-claude-grant`. Concessão `f08c39a7-c799-46e4-b894-eaafa5f3397c`, budget `claude-20261224` de 5 perguntas, 168 h.
+- Verificado: do executor, `api.anthropic.com` conecta; `api.github.com` e `example.com` recebem 403; saída direta bloqueada; o worker de PR não alcança a porta 3129. Pergunta `claude-teste-1` COMPLETED, 450 tokens de entrada e 97 de saída.
+- Achado: `workloads.yaml` declarava 0 réplicas para coordinator e worker, que estavam ligados à mão; um apply os desligaria. Corrigido na cópia aplicada e agora no manifesto.
+- Não verificado: retomada de sessão, franquia esgotada, MCP, rollback e a cobrança na conta (conferir em claude.ai/settings/usage).
+- Rollback: escalar `ao-claude-worker` para 0 e revogar a concessão.

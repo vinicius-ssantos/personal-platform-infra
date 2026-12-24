@@ -4,7 +4,7 @@ metadata:
   name: ao-coordinator
   namespace: engineering
 spec:
-  replicas: 0
+  replicas: 1
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: ao-coordinator}
@@ -65,7 +65,7 @@ metadata:
   name: ao-worker
   namespace: engineering
 spec:
-  replicas: 0
+  replicas: 1
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: ao-worker}
