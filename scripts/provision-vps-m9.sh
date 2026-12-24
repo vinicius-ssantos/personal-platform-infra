@@ -10,7 +10,7 @@ exists() { kubectl -n "$1" get secret "$2" >/dev/null 2>&1; }
 kubectl get namespace engineering >/dev/null
 role=$(pg -c "select count(*) from pg_roles where rolname='ao'")
 db=$(pg -c "select count(*) from pg_database where datname='ao'")
-for s in ao-db ao-grant ghcr-pull-secret; do
+for s in ao-db ao-grant; do
   if exists engineering "$s"; then echo "secret $s: existe"; else echo "secret $s: ausente"; fi
 done
 echo "role ao: $role; banco ao: $db"
@@ -35,13 +35,6 @@ printf "%s ROLE ao LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION CONNE
   "$verb" "$password" | pg >/dev/null
 [ "$db" = 1 ] || pg -c "CREATE DATABASE ao OWNER ao" >/dev/null
 pg -c "REVOKE CONNECT ON DATABASE ao FROM PUBLIC" -c "GRANT CONNECT ON DATABASE ao TO ao" >/dev/null
-
-# Reaproveita a credencial de leitura do GHCR já usada no namespace mcp.
-if ! exists engineering ghcr-pull-secret; then
-  kubectl -n mcp get secret ghcr-pull-secret -o jsonpath='{.data.\.dockerconfigjson}' | base64 -d >"$tmp/dockerconfig.json"
-  kubectl -n engineering create secret generic ghcr-pull-secret \
-    --type=kubernetes.io/dockerconfigjson --from-file=.dockerconfigjson="$tmp/dockerconfig.json" >/dev/null
-fi
 
 echo "bancos que a role ao consegue conectar:"
 pg -c "select datname from pg_database where not datistemplate and has_database_privilege('ao',datname,'CONNECT') order by 1"
