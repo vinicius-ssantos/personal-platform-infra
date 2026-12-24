@@ -1,4 +1,4 @@
-# M9 onda 2, fatia 1: worker de PR e sua única saída. Começam em replicas: 0.
+# M9 onda 2, fatia 1: worker de PR e sua única saída. Ligados depois de criar os Secrets.
 # Secrets criados na VPS, fora do Git: ao-github (token) e ao-pr-grant (credential).
 apiVersion: apps/v1
 kind: Deployment
@@ -6,7 +6,7 @@ metadata:
   name: ao-pr-worker
   namespace: engineering
 spec:
-  replicas: 0
+  replicas: 1
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: ao-pr-worker}
@@ -105,7 +105,7 @@ metadata:
   name: ao-egress-proxy
   namespace: engineering
 spec:
-  replicas: 0
+  replicas: 1
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: ao-egress-proxy}
