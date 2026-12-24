@@ -1,6 +1,6 @@
 # Sentinela diária no Agent Orchestrator
 
-Status: proposta, aguarda aprovação do operador. Nada implementado.
+Status: onda 1 implementada no código (agent-orchestrator, branch `claude/admiring-johnson-0md5ct`), sem merge nem implantação. Onda 2 não aprovada.
 
 ## Problema
 A falha do backup em 23/12 passou mais de um dia sem aviso externo. Validades de credenciais só existem como lembretes soltos.
@@ -8,10 +8,11 @@ A falha do backup em 23/12 passou mais de um dia sem aviso externo. Validades de
 ## O que existe
 O AO só executa `fixture.hash` (fixo no contrato e em `CHECK` no banco), não tem agendador, o grant vale no máximo 7 dias e o namespace `engineering` não tem saída para a internet.
 
-## Onda 1 — relatório de validades, disparado à mão
-- Nova ferramenta somente leitura `report.expiry`: lê uma lista versionada de nomes e datas de validade (sem segredos) e grava o relatório como evidência da tarefa.
-- Aceite: um objetivo na VPS termina com o relatório exportado; item a menos de 14 dias aparece como alerta; grant revogado não executa.
-- Rollback: imagem anterior por digest. A migração apenas amplia o `CHECK`; backup antes de `migrate`.
+## Onda 1 — relatório de validades, disparado à mão (aprovada em 24/12; código pronto, não implantada)
+- Comando `report`: monta o relatório de uma lista de nomes e datas (sem segredos), guarda em `ao_report` (V4) e o usa como entrada da tarefa, selada sob grant e orçamento. Lista em `platform-vps-operations/ops/validades.txt`.
+- **Desvio da proposta original:** não há ferramenta `report.expiry` nova. O motor exige que o resultado seja o hash da entrada, no núcleo de autorização e reconciliação; montar o texto no envio evita mexer ali.
+- Aceite: um objetivo na VPS termina com o relatório exportado; item a menos de 14 dias aparece como alerta; grant revogado não executa. Verificado localmente; na VPS, não.
+- Rollback: imagem anterior por digest. A migração só cria uma tabela; backup antes de `migrate`.
 
 ## Onda 2 — diária, com aviso e idade do backup
 - CronJob cria o objetivo diário; resultado enviado a um serviço de sinal de vida, que manda e-mail se falhar ou silenciar.
