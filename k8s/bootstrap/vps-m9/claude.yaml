@@ -1,0 +1,104 @@
+# Executor Claude (claude.ask) pela assinatura. Secrets criados na VPS, fora do Git:
+# ao-claude-oauth (token do `claude setup-token`) e ao-claude-grant (credential).
+# O token existe só no container do executor, que escuta em loopback.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ao-claude-worker
+  namespace: engineering
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: ao-claude-worker}
+  template:
+    metadata:
+      labels: {app: ao-claude-worker, part-of: agent-orchestrator}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: claude-worker
+          image: ghcr.io/vinicius-ssantos/agent-orchestrator
+          args: [worker]
+          env:
+            - {name: AO_DB_URL, value: "jdbc:postgresql://platform-postgres.data.svc.cluster.local:5432/ao"}
+            - {name: AO_DB_USER, value: ao}
+            - name: AO_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: ao-db, key: password}
+            - name: AO_WORKER_ID
+              valueFrom:
+                fieldRef: {fieldPath: metadata.name}
+            - name: AO_GRANT_CREDENTIAL
+              valueFrom:
+                secretKeyRef: {name: ao-claude-grant, key: credential}
+            - {name: AO_CLAUDE_URL, value: "http://127.0.0.1:8090"}
+          ports:
+            - {name: http, containerPort: 8080}
+          resources:
+            requests: {cpu: 50m, memory: 160Mi}
+            limits: {cpu: 400m, memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+        - name: executor
+          image: ghcr.io/vinicius-ssantos/agent-orchestrator-claude
+          env:
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: ao-claude-oauth, key: token}
+            - {name: HTTPS_PROXY, value: "http://ao-egress-proxy.engineering.svc.cluster.local:3129"}
+            - {name: NO_PROXY, value: "127.0.0.1"}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: executor-tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 32Mi}
+        - name: executor-tmp
+          emptyDir: {sizeLimit: 128Mi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ao-claude-worker-to-proxy
+  namespace: engineering
+spec:
+  podSelector:
+    matchLabels: {app: ao-claude-worker}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: ao-egress-proxy}
+      ports:
+        - {protocol: TCP, port: 3129}

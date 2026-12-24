@@ -20,11 +20,11 @@ metadata:
   namespace: engineering
 spec:
   hard:
-    requests.cpu: 300m
-    requests.memory: 640Mi
-    limits.cpu: 1500m
-    limits.memory: 1536Mi
-    pods: "4"
+    requests.cpu: 400m
+    requests.memory: 1152Mi
+    limits.cpu: 2500m
+    limits.memory: 2688Mi
+    pods: "5"
     persistentvolumeclaims: "0"
     services.nodeports: "0"
     services.loadbalancers: "0"
