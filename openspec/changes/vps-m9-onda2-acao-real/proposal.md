@@ -53,3 +53,8 @@ Merge; criar o token (o operador cria, nunca pelo chat); proxy de saída, migra�
 - Na VPS: recusa de um valor fabricado com formato de token; PR legítimo https://github.com/vinicius-ssantos/ao-pr-teste/pull/2 aberto, não mesclado.
 - Sem migração de banco. Rollback: digest anterior (`90ffba8e…`), não ensaiado.
 - Limite: a detecção por padrão não pega todo segredo.
+
+## Fatia 3: referências do Knowledge Engine (24/12/2026)
+- Código mergeado no agent-orchestrator (PR 52): consome o contrato v1 e anexa ao PR só `caminho:linhas`; falha do KE não impede o PR.
+- **Não implantada nem ligada.** O KE só escuta em `127.0.0.1`, não tem imagem e não está na VPS. Testada apenas contra servidor simulado.
+- Para ligar: empacotar e implantar o KE (repositório de outro agente), ingerir o repositório-alvo, emitir concessão e definir `AO_KE_*` no worker de PR, com NetworkPolicy entre os dois.
