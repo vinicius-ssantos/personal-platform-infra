@@ -1,0 +1,29 @@
+# VPS-M9, onda 2: o orquestrador abre um PR
+
+Status: proposta. Nada implementado. A onda 1 continua encerrada, com a dispensa de EK, AES e Git Authority registrada.
+
+## Caso de uso que define "pronto"
+O operador pede uma correção de documentação e o orquestrador abre um PR para ele revisar. Nunca faz merge.
+
+## Fatias, na ordem
+1. **Ação real.** Ferramenta `github.pr`: recebe arquivo e conteúdo novo (até 4096 bytes), cria branch com nome derivado de objetivo e tarefa, um commit e um PR.
+2. **Regras (AES).** Checagens antes de abrir: repositório e prefixo de caminho permitidos, tamanho, sem segredos.
+3. **Conhecimento (KE).** Consumir o contrato v1 do Knowledge Engine. O motor é desenvolvido por outro agente; aqui não se mexe no repositório dele.
+4. **Git Authority.** Ainda é especificação (`NO_GO`). Até existir, um token restrito faz o papel, registrado como substituto, não como integração.
+
+## O que a fatia 1 muda
+- **Núcleo de execução:** hoje o resultado tem de ser o hash da entrada. Ferramenta com efeito precisa de resultado próprio, gravado com o fence da tentativa. `fixture.hash` mantém a regra atual.
+- **Repetição segura:** antes de criar, procurar a branch e o PR pelo nome. Resultado incerto se resolve por consulta, nunca criando de novo às cegas.
+- **Token:** fine-grained, um repositório, conteúdo e pull requests. Esse escopo também permite push direto, então a branch principal precisa de ruleset que o bloqueie.
+- **Saída de rede:** só para `api.github.com`, por proxy com lista de destinos.
+
+## Limite importante
+O orquestrador não tem modelo de linguagem: **o texto da correção vem de quem pede**. Para ele redigir sozinho é preciso um provedor de modelo (chave, custo e limites), decisão que não está nesta proposta.
+
+## Aceite da fatia 1
+- Testes com GitHub simulado: PR criado uma vez, mesmo com queda do worker no meio; grant revogado não chama a API; caminho fora da lista é recusado.
+- Na VPS: um PR real em repositório de teste.
+- Rollback: imagem anterior por digest; revogar o token.
+
+## Portões (pedem aprovação)
+Merge; criar o token (o operador cria, nunca pelo chat); proxy de saída, migração e implantação na VPS.
