@@ -3,8 +3,8 @@ kind: Kustomization
 resources:
   - controls.yaml
   - workloads.yaml
-# Preencher com o digest publicado pelo CI do agent-orchestrator antes de aplicar.
-# Sem digest, os Deployments ficam em replicas: 0.
+# Imagem privada, sem secret de pull no cluster: o manifesto amd64 do commit 18654d8 do
+# agent-orchestrator (workflow Imagem) é importado no containerd do nó antes do apply.
 images:
   - name: ghcr.io/vinicius-ssantos/agent-orchestrator
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    digest: sha256:bc859159d1efb66db10b6c38aba3a37016f7643b2dafa0d4b759d7890f39cc20
