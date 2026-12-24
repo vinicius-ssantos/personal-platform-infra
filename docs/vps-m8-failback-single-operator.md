@@ -4,6 +4,34 @@ Em 22/12/2026, o procedimento segue **sem qualificação para execução**. O ga
 continua aberto até que o caminho efetivo de troca seja implementado e ensaiado.
 O workflow `m8-failback-guard.yml` é somente leitura: ele não troca a rota.
 
+## Decisão de 24/12/2026: failback manual
+
+Esta seção substitui, como critério da M8, o caminho de troca de rota guardado por atestação descrito abaixo, que fica como histórico.
+
+O canário (`m8-gateway.vinissiuss.io`) e o Gateway legado (hostname ngrok, no PC do operador) têm endereços diferentes. Voltar ao legado não altera rota: o cliente passa a usar o conector legado, com autorização própria.
+
+Procedimento:
+
+1. Manter o PC ligado, com o Gateway legado e o wake proxy disponíveis.
+2. No cliente, conectar ou reconectar o conector legado (novo login).
+3. Validar `gateway.status` e uma leitura de repositório. Se a autorização falhar, continuar na M8 e não desligar o canário.
+4. Para retornar, usar o conector M8.
+
+Riscos aceitos pelo operador: failback manual, com novo login; nenhuma verificação automática; sem destino de retorno se o PC estiver desligado.
+
+O workflow `m8-failback-guard.yml` não é requisito de aceite e não troca rotas.
+
+### Ensaio de 24/12/2026
+
+- O operador fez autorização nova no legado pelo cliente Claude (client ID `chatgpt`, login e consentimento).
+- `gateway.status`: `central-mcp-gateway` local v0.55.0, `ready`, catálogo `ff741c2f83053bf9`; GitHub e Repo Research `available`.
+- `repo.list_files` em `vinicius-ssantos/personal-platform-infra` retornou a árvore da `main`.
+- O fixture do canário (`test-repo-delete-me`) foi negado no legado: as allowlists de repositórios são diferentes.
+- `workspace` respondeu `unreachable`; está fora da M8.
+- Logo depois, `gateway.status` no M8 seguiu `ready` (v0.54.0).
+
+Atenção: o legado tem owner mode ativo, com ações destrutivas e publicação externa permitidas. Desconectar ou restringir o conector quando não estiver em uso.
+
 ## Autoridade e emergência
 
 O proprietário pode operar e administrar Cloudflare. O acesso de
