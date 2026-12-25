@@ -1,0 +1,10 @@
+dumps? (custom|de todos)|globals\.sql|dumps? custom|--format=custom|como é feito o backup lógico do PostgreSQL?
+AOF|como é feito o backup do Redis?
+GPG|chave pública|como o backup do k3s é criptografado?
+12 ?h|de hora em hora|horári[ao]|hourly|de quanto em quanto tempo roda o ciclo de backup?
+e-mail|monitor externo|healthcheck|como sou avisado se o backup parar de rodar?
+vps-m3-install|checksum de release|SHA-256 fixado|como o k3s foi instalado?
+sem senha SSH|senha SSH|PasswordAuthentication no|ED25519|somente por chave|como o acesso SSH foi protegido?
+768Mi|quais limites de memória e CPU o KE tem no cluster?
+bootstrap-vps|server/db/state\.db|como reconstruir a VPS do zero?
+reproduc|reproduz|immutable|imutáve|por que as imagens são fixadas por digest?

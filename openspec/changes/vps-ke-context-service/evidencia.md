@@ -26,3 +26,14 @@ Para reindexar outro commit ou renovar a credencial: `scripts/ingest-vps-ke.sh` 
 ## Segundo repositório (25/12/2026)
 
 `personal-platform-infra` no commit `159d0c3`: 100 arquivos (`corpus-infra.json`), 298 trechos. Cada repositório tem a própria credencial; `consultar-vps-ke.sh <nome>` escolhe qual. Uma consulta em cada um respondeu `OK`. Ficaram fora dois documentos acima de 64 KiB, 52 arquivos por falta de espaço e todos os `.sh` e `.py`. Qualidade das respostas sobre o infra: NOT_TESTED.
+
+## Piloto de fichas (25/12/2026)
+
+Uma ficha por projeto (`docs/FICHA.md`, KE em `d4f0cf1`, infra em `026602c`), reunidas por `scripts/gerar-mapa-ke.sh` e indexadas como `mapa-piloto` (commit local `0cb0c2a`, 17 trechos; geração `7fdc6448…`). Os índices anteriores foram preservados. Medição com `scripts/avaliar-vps-ke.py` e `gabarito-piloto.txt`: o fato esperado em algum trecho.
+
+| Índice | 1º trecho | 3 primeiros | 5 primeiros |
+|---|---|---|---|
+| `personal-platform-infra` (298 trechos) | 4/10 | 8/10 | 8/10 |
+| `mapa-piloto` (17 trechos) | 9/10 | 10/10 | 10/10 |
+
+Limitações: quem escreveu as fichas conhecia as perguntas; com 17 trechos, os 5 primeiros cobrem quase um terço do índice. Perguntas do próprio operador: NOT_TESTED.
