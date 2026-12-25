@@ -85,3 +85,12 @@ tool when starting a non-trivial task:
 - Use subagents only for read-heavy, naturally parallel work such as review,
   exploration, log triage, or independent service audits.
 - Do not use subagents for a single-file patch or a sequential design decision.
+
+## Project summary card
+
+`docs/FICHA.md` (Portuguese) is the official summary of this project and feeds the Knowledge Engine map.
+
+- A PR that changes what it describes (dependencies, deployment, backup, access, limits, failure handling) updates it in the same PR.
+- It is not the source of truth: when it disagrees with a manifest, script or runbook, the original wins and the card is fixed.
+- Every section ends with a `Fontes:` line listing files of this repository. No IP addresses or credentials.
+- Check with `python3 scripts/verificar-ficha.py docs/FICHA.md` (CI runs it). It cannot detect stale content.
