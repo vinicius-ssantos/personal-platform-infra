@@ -6,6 +6,7 @@ resources:
   - ../m8-wave1-egress-proxy
   - ../m8-gateway-runtime-canary
   - gateway-upstream-networkpolicies.yaml
+  - gateway-audit-storage.yaml
 patches:
   - target:
       kind: ConfigMap
@@ -65,6 +66,17 @@ patches:
       kind: Deployment
       name: m8-gateway-canary
     patch: |-
+      - op: add
+        path: /spec/template/spec/volumes
+        value:
+          - name: audit
+            persistentVolumeClaim:
+              claimName: m8-gateway-audit
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts
+        value:
+          - name: audit
+            mountPath: /app/data
       - op: replace
         path: /spec/template/spec/containers/0/env/8/valueFrom/secretKeyRef/name
         value: m8-gateway-upstream-auth

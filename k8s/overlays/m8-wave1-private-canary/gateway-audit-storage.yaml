@@ -1,0 +1,38 @@
+# Trilha de auditoria do Gateway em disco (o filesystem do container é somente leitura).
+# Antes de aplicar: criar o diretório no nó, dono 10001:10001, modo 0750. Não entra no backup.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: m8-gateway-audit
+spec:
+  capacity:
+    storage: 512Mi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: mcp
+    name: m8-gateway-audit
+  local:
+    path: /var/lib/platform-data/m8/gateway-audit
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [srv2278915]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: m8-gateway-audit
+  namespace: mcp
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: m8-gateway-audit
+  resources:
+    requests:
+      storage: 512Mi
