@@ -1,0 +1,125 @@
+# Cotas lidas da VPS em 25/12/2026. Aplicar depois dos bootstraps M3 a M9, que deixam valores antigos.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: platform-budget
+  namespace: bff
+spec:
+  hard:
+    requests.cpu: 25m
+    requests.memory: 512Mi
+    limits.cpu: 50m
+    limits.memory: 512Mi
+    pods: '12'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: data-budget
+  namespace: data
+spec:
+  hard:
+    requests.cpu: 500m
+    requests.memory: 1Gi
+    limits.cpu: '1'
+    limits.memory: 2Gi
+    pods: '4'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
+    persistentvolumeclaims: '2'
+    requests.storage: 12Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: connector-budget
+  namespace: edge-connector
+spec:
+  hard:
+    requests.cpu: 75m
+    requests.memory: 256Mi
+    limits.cpu: 150m
+    limits.memory: 512Mi
+    pods: '2'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: edge-budget
+  namespace: edge
+spec:
+  hard:
+    requests.cpu: 175m
+    requests.memory: 512Mi
+    limits.cpu: 350m
+    limits.memory: 1Gi
+    pods: '6'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: engineering-budget
+  namespace: engineering
+spec:
+  hard:
+    requests.cpu: 400m
+    requests.memory: 1152Mi
+    limits.cpu: 2500m
+    limits.memory: 2688Mi
+    pods: '5'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
+    persistentvolumeclaims: '0'
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: platform-budget
+  namespace: mcp
+spec:
+  hard:
+    requests.cpu: 250m
+    requests.memory: 1Gi
+    limits.cpu: 1200m
+    limits.memory: 2560Mi
+    pods: '12'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: platform-budget
+  namespace: monitoring
+spec:
+  hard:
+    requests.cpu: 250m
+    requests.memory: 768Mi
+    limits.cpu: '1'
+    limits.memory: 1536Mi
+    pods: '12'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
+    persistentvolumeclaims: '3'
+    requests.storage: 7Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: platform-budget
+  namespace: vos
+spec:
+  hard:
+    requests.cpu: 25m
+    requests.memory: 512Mi
+    limits.cpu: 50m
+    limits.memory: 1Gi
+    pods: '12'
+    services.loadbalancers: '0'
+    services.nodeports: '0'
