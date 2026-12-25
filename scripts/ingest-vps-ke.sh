@@ -6,7 +6,7 @@ set -euo pipefail
 bundle=$1 repo=$2 commit=$3 manifest=$4 image=$5
 kubectl() { k3s kubectl "$@"; }
 k() { kubectl -n knowledge "$@"; }
-ollama=docker.io/ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+ollama=docker.io/ollama/ollama@sha256:bfc9c6d53cc6989aa5131a6fde6b162b2802d4d337657f3253b5f69579bddeee
 umask 077
 tmp=$(mktemp -d)
 cleanup() { k delete pod ke-ingest --ignore-not-found --wait=true >/dev/null; k scale deploy/ke-context --replicas=1 >/dev/null; rm -rf "$tmp"; }

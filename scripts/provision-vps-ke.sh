@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 models=/var/lib/platform-data/ke/models
 model=qwen3-embedding:0.6b
 digest=ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d
-image=docker.io/ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+image=docker.io/ollama/ollama@sha256:bfc9c6d53cc6989aa5131a6fde6b162b2802d4d337657f3253b5f69579bddeee
 manifest="$models/manifests/registry.ollama.ai/library/qwen3-embedding/0.6b"
 
 kubectl get namespace knowledge >/dev/null
