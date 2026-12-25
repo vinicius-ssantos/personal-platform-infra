@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gateway
-          image: ghcr.io/vinicius-ssantos/central-mcp-gateway:v0.53.2@sha256:3bfa76131527951c1a7505f414d8a6e374e22412c65517e1613a5387138dc29b
+          image: ghcr.io/vinicius-ssantos/central-mcp-gateway:v0.54.0@sha256:1c92d268915898a01d617348fc0e7e0e967b53d84e1aed94eefc30042b9ba078
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
