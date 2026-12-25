@@ -24,6 +24,6 @@ try:
     print("status=%s commit=%s %dms expira=%s"%(d.get("status"),g["commitSha"][:7],(time.time()-t)*1000,g["expiresAt"]))
     for c in d.get("chunks",[]):
         print("\n== %s:%s-%s"%(c.get("caminho"),c.get("linhaInicio"),c.get("linhaFim")))
-        print(str(c.get("conteudo",""))[:600])
+        print(str(c.get("conteudo","")))
 finally: pf.terminate()
 ' "$@"

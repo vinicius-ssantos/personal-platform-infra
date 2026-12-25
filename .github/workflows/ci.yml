@@ -87,6 +87,9 @@ jobs:
           python3 scripts/verificar-ficha.py docs/FICHA.md
           python3 -m unittest discover -s tests -p 'test_verificar_ficha.py' -v
 
+      - name: Verify the local Knowledge Engine MCP tool
+        run: python3 -m unittest discover -s tests -p 'test_mcp_ke.py' -v
+
       - name: Validate env drift guard
         run: bash scripts/check-env-drift.sh
 

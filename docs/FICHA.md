@@ -33,8 +33,8 @@ Caminho preferido: host novo, `ansible/playbooks/bootstrap-vps.yml`, parar o K3s
 Fontes: `docs/vps-rebuild-runbook.md`.
 
 ## KE na plataforma
-O Engineering Knowledge Engine (KE) roda no namespace `knowledge`, Deployment `ke-context`, com os contêineres `ollama` (0.30.10) e `ke`. A API só escuta em loopback dentro do pod, sem Service nem Ingress; a consulta é por port-forward, com `scripts/consultar-vps-ke.sh`. A indexação de um commit é feita por `scripts/ingest-vps-ke.sh`, que emite uma credencial por repositório, válida por 30 dias, e deixa o serviço fora do ar enquanto roda. A saída de rede do pod é limitada ao PostgreSQL e ao DNS.
-Fontes: `k8s/bootstrap/vps-ke/`, `scripts/consultar-vps-ke.sh`, `scripts/ingest-vps-ke.sh`, `openspec/changes/vps-ke-context-service/evidencia.md`.
+O Engineering Knowledge Engine (KE) roda no namespace `knowledge`, Deployment `ke-context`, com os contêineres `ollama` (0.30.10) e `ke`. A API só escuta em loopback dentro do pod, sem Service nem Ingress; a consulta é por port-forward, com `scripts/consultar-vps-ke.sh`. Um agente no PC do operador consulta pela ferramenta MCP local `scripts/mcp-ke.py`, que usa SSH. A indexação de um commit é feita por `scripts/ingest-vps-ke.sh`, que emite uma credencial por repositório, válida por 30 dias, e deixa o serviço fora do ar enquanto roda. A saída de rede do pod é limitada ao PostgreSQL e ao DNS.
+Fontes: `k8s/bootstrap/vps-ke/`, `scripts/consultar-vps-ke.sh`, `scripts/mcp-ke.py`, `scripts/ingest-vps-ke.sh`, `openspec/changes/vps-ke-context-service/evidencia.md`.
 
 ## Limites e recursos
 KE: contêiner `ke` até 1 CPU e 768Mi de memória; contêiner `ollama` até 3 CPU e 2Gi. Cotas de limite por namespace (CPU e memória): `engineering` 2500m e 2688Mi; `mcp` 1200m e 2560Mi; `data` 1 e 2Gi; `monitoring` 1 e 1536Mi; `edge` 350m e 1Gi; `knowledge` 5 e 4Gi.
