@@ -49,6 +49,8 @@ spec:
             - --spring.profiles.active=recuperacao-pgvector,contexto-api
             - --ke.v1.grants-file=/etc/ke/grants.json
             - --ke.v1.tarefa.enabled=true
+            # Adaptador MCP para o Gateway; continua preso a 127.0.0.1 no pod.
+            - --ke.v1.mcp.enabled=true
           env:
             - {name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://platform-postgres.data.svc.cluster.local:5432/ke"}
             - {name: SPRING_DATASOURCE_USERNAME, value: ke_reader}

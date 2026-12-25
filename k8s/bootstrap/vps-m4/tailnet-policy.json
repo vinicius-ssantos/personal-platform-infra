@@ -12,7 +12,8 @@
         "platform-vps"
       ],
       "ip": [
-        "tcp:22"
+        "tcp:22",
+        "tcp:18090"
       ]
     }
   ],
@@ -22,7 +23,8 @@
       "src": "admin-pc",
       "proto": "tcp",
       "accept": [
-        "platform-vps:22"
+        "platform-vps:22",
+        "platform-vps:18090"
       ],
       "deny": [
         "platform-vps:80",

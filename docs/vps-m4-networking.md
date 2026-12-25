@@ -38,3 +38,7 @@ Cadastrar domínio próprio/ativo na conta Cloudflare, restringir token à zona 
 - Console Tailscale confirmou Saved tailnet policy file; conteúdo inspecionado corresponde à política versionada, sem grants wildcard e com ssh vazio. Testes declarativos incorporados ao salvamento.
 - Nova sessão OpenSSH autenticada retornou exit 0, origem 100.107.148.13, destino 100.70.103.115:22. TCP22 acessível; 80/443/6443/10250/5432/6379 inacessíveis. SSH público de recuperação exit 0; seis pods Ready.
 - Rede administrativa, DNS/TLS, Traefik, túnel fail-closed, exposição IPv4/IPv6 amostrada e recuperação por SSH qualificados. Acesso público SSH permanece deliberadamente como break-glass até comprovação de console independente; não declarar remoção ou teste de reboot integral. Renovação de chaves Tailscale e manutenção de cliente Windows são obrigações operacionais. Referência issue #6 do coordenador, comentário 7756436089.
+
+## Exceção para o Knowledge Engine (25/12/2026)
+- Além da porta 22, o PC alcança a porta 18090 da VPS na tailnet: o repasse do adaptador MCP do KE (`k8s/bootstrap/vps-ke/ke-tailnet-forward.service`), usado pelo Gateway. UFW: `allow in on tailscale0 from 100.107.148.13 to 100.70.103.115 port 18090 proto tcp`. A política da tailnet é aplicada manualmente no console; até lá, só o UFW está aberto e a porta não responde ao PC.
+- Rollback: `ufw delete allow in on tailscale0 from 100.107.148.13 to 100.70.103.115 port 18090 proto tcp`, `systemctl disable --now ke-tailnet-forward` e remover `tcp:18090` da política.
