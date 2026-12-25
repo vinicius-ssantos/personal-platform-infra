@@ -1146,3 +1146,9 @@ Aprovada pelo operador. GitHub MCP e Repo Research passaram da fixture para sete
 - Verificado dentro do pod do Gateway, com o bearer interno: `repo.list_files` e `github.search_issues` respondem nos sete; três repositórios fora da lista recebem `permission_denied`.
 - Não verificado: cliente OAuth externo (o conector exige novo login), rollback desta mudança.
 - Rollback: restaurar o ConfigMap e o env salvos em `/home/deploy/m9/m8-fase1-rollback` na VPS e reiniciar os dois serviços.
+
+## Auditoria do Gateway em disco, 25/12/2026
+Aprovada pelo operador e aplicada. Causa: filesystem somente leitura sem volume em `/app/data`. Correção: PV local `m8-gateway-audit` (512 MiB) montado nesse caminho.
+- Verificado: chamada pelo conector externo gravou um evento em `audit.db`; nenhum erro de persistência no pod novo. A mesma sessão confirmou a fase 1 de ponta a ponta (issues listadas; repositório fora da lista negado), substituindo o "não verificado" acima.
+- Não verificado: persistência após novo reinício, teto de tamanho, restauração. A auditoria não entra no backup.
+- Rollback: remover o volume e o volumeMount do Deployment; o PV usa `Retain`.
