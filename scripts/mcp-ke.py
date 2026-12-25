@@ -2,7 +2,7 @@
 """Servidor MCP local (stdio) que consulta o KE na VPS por SSH. Somente leitura; nada é exposto na rede.
 
 Variáveis: KE_SSH_DESTINO (usuario@host, obrigatória) e KE_SSH_CHAVE (caminho da chave, opcional).
-Registro no Claude Code: claude mcp add ke --env KE_SSH_DESTINO=usuario@host -- python scripts/mcp-ke.py
+Registro no Claude Code: claude mcp add ke --env KE_SSH_DESTINO=usuario@host -- python3 scripts/mcp-ke.py (no Windows: py).
 """
 import json
 import os
