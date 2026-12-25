@@ -1,6 +1,6 @@
 # M6 — Aviso externo de falha de backup
 
-Estado: preparado no repositório, **não instalado**. Bloco A do recorte da M11.
+Estado: **instalado em 25/12/2026** (UTC) com aprovação do operador. Bloco A do recorte da M11.
 
 A checagem horária `vps-m6-backup-health` avisa um monitor externo quando passa; a unit de falha avisa `/fail`. Sem aviso dentro da janela (falha, VPS fora do ar ou sem rede), o monitor manda e-mail.
 
@@ -22,3 +22,8 @@ O monitor fica verde; `vps-m6-ping.sh fail` gera e-mail; a checagem seguinte vol
 
 ## Rollback
 Remover os dois `ping.conf` e executar `systemctl daemon-reload`.
+
+## Evidência, 25/12/2026
+- Units verificadas; checagem `success` antes e depois; nenhum erro de aviso no journal.
+- Falha de teste disparada na VPS: e-mail DOWN às 00:49:42 UTC e e-mail UP às 00:51:13 UTC na caixa do operador.
+- Pendente: o check ainda está com período de 1 dia (deve ser 1 h com 1 h de tolerância), então a ausência de aviso só seria percebida depois de mais de um dia. A ausência de aviso não foi ensaiada.
