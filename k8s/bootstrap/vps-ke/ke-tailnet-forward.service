@@ -1,0 +1,17 @@
+# Repassa o adaptador MCP do KE somente no endereço Tailscale da VPS, para o Gateway.
+# Instalar: copiar para /etc/systemd/system/, gravar KE_TAILNET_IP=<ip tailscale> em
+# /etc/default/ke-tailnet-forward e rodar systemctl enable --now ke-tailnet-forward.
+# Rollback: systemctl disable --now ke-tailnet-forward.
+[Unit]
+Description=Knowledge Engine MCP na tailnet
+After=k3s.service tailscaled.service
+Wants=k3s.service tailscaled.service
+
+[Service]
+EnvironmentFile=/etc/default/ke-tailnet-forward
+ExecStart=/usr/local/bin/k3s kubectl -n knowledge port-forward --address ${KE_TAILNET_IP} deploy/ke-context 18090:18082
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

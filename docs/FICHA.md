@@ -26,7 +26,8 @@ Fontes: `docs/vps-m6-backup-cycle.md`, `docs/vps-m6-external-backup-ping.md`.
 
 ## Acesso e segurança
 SSH somente por chave ED25519, operador `deploy`, sem senha SSH e sem login direto como root. UFW nega a entrada por padrão e libera só a porta 22. Fail2ban: 5 falhas em 10 minutos, bloqueio de 10 minutos. Rede administrativa privada por Tailscale.
-Fontes: `docs/vps-m1-hardening.md`, `docs/vps-m4-networking.md`.
+O Gateway alcança o adaptador MCP do KE só pelo endereço Tailscale da VPS (`k8s/bootstrap/vps-ke/ke-tailnet-forward.service`), com a concessão do mapa. O KE não recebe a identidade do usuário final.
+Fontes: `docs/vps-m1-hardening.md`, `docs/vps-m4-networking.md`, `k8s/bootstrap/vps-ke/ke-tailnet-forward.service`, `compose/docker-compose.yml`.
 
 ## Reconstrução da VPS
 Caminho preferido: host novo, `ansible/playbooks/bootstrap-vps.yml`, parar o K3s e restaurar do backup `server/token`, `server/db/state.db` e `config.yaml`; bloquear a saída de rede antes de religar; recriar volumes; restaurar PostgreSQL e Redis. A sequência completa num host limpo nunca foi executada.

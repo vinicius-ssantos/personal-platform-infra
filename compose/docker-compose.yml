@@ -587,6 +587,17 @@ services:
           *" workspace:read "*) ;;
           *) export GATEWAY_OAUTH_DEFAULT_SCOPES="$$GATEWAY_OAUTH_DEFAULT_SCOPES workspace:read" ;;
         esac
+        # Knowledge Engine: opt-in by URL. Appended here so an older local .env
+        # keeps working; without a URL the upstream stays disabled.
+        if [ -n "$$GATEWAY_UPSTREAM_KE_URL" ]; then
+          export GATEWAY_TOOL_ALLOWLIST="$$GATEWAY_TOOL_ALLOWLIST,ke.get_task_context"
+          export GATEWAY_OAUTH_DEFAULT_SCOPES="$$GATEWAY_OAUTH_DEFAULT_SCOPES ke:read"
+          if [ -n "$$GATEWAY_OAUTH_ALLOWED_SCOPES" ]; then
+            export GATEWAY_OAUTH_ALLOWED_SCOPES="$$GATEWAY_OAUTH_ALLOWED_SCOPES ke:read"
+          fi
+        else
+          unset GATEWAY_UPSTREAM_KE_URL GATEWAY_KE_MCP_BEARER_TOKEN
+        fi
         # Scope separation is operator opt-in, requiring a reviewed v0.46+ image.
         # Reject typos rather than silently falling back to broad legacy grants.
         case "$$GATEWAY_OAUTH_SCOPE_SPLIT_ENABLED" in
@@ -709,6 +720,9 @@ services:
       GATEWAY_UPSTREAM_VOS_URL: http://vos-studio-mcp:8000/mcp/
       GATEWAY_UPSTREAM_SANDBOX_URL: http://sandbox-lifecycle-controller:8767/mcp
       GATEWAY_UPSTREAM_REPO_RESEARCH_URL: http://repo-research-sidecar:8081/mcp
+      # Requires Gateway v0.56.0+. URL is the VPS tailnet forward, e.g. http://<ip>:18090/mcp.
+      GATEWAY_UPSTREAM_KE_URL: ${CENTRAL_MCP_GATEWAY_UPSTREAM_KE_URL:-}
+      GATEWAY_KE_MCP_BEARER_TOKEN: ${CENTRAL_MCP_GATEWAY_KE_MCP_BEARER_TOKEN:-}
       GATEWAY_UPSTREAM_WORKSPACE_URL: ${GATEWAY_UPSTREAM_WORKSPACE_URL:-http://mcp-dev-workspace:8770/mcp}
       GATEWAY_WORKSPACE_MCP_BEARER_TOKEN: ${GATEWAY_WORKSPACE_MCP_BEARER_TOKEN:-}
       GATEWAY_UPSTREAM_HIGGSFIELD_URL: http://higgsfield-facade:8080/mcp
