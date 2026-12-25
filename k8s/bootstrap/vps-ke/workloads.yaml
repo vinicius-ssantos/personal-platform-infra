@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ke-context
+  namespace: knowledge
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: ke-context}
+  template:
+    metadata:
+      labels: {app: ke-context, part-of: knowledge-engine}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        # A v1 exige o Ollama em 127.0.0.1 do mesmo pod.
+        - name: ollama
+          image: docker.io/ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+          env:
+            - {name: OLLAMA_HOST, value: "127.0.0.1:11434"}
+            - {name: OLLAMA_MODELS, value: /models}
+            - {name: HOME, value: /tmp}
+            - {name: OLLAMA_NOPRUNE, value: "1"}
+          resources:
+            requests: {cpu: 100m, memory: 1Gi}
+            limits: {cpu: "3", memory: 2Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            exec: {command: [ollama, list]}
+            periodSeconds: 20
+            timeoutSeconds: 10
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: tmp-ollama, mountPath: /tmp}
+        - name: ke
+          image: ghcr.io/vinicius-ssantos/engineering-knowledge-engine
+          args:
+            - --spring.profiles.active=recuperacao-pgvector,contexto-api
+            - --ke.v1.grants-file=/etc/ke/grants.json
+            - --ke.v1.tarefa.enabled=true
+          env:
+            - {name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://platform-postgres.data.svc.cluster.local:5432/ke"}
+            - {name: SPRING_DATASOURCE_USERNAME, value: ke_reader}
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: ke-db, key: reader}
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          # A API só escuta em 127.0.0.1; a sonda roda dentro do contêiner.
+          startupProbe:
+            exec: {command: [bash, -c, "exec 3<>/dev/tcp/127.0.0.1/18082"]}
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            exec: {command: [bash, -c, "exec 3<>/dev/tcp/127.0.0.1/18082"]}
+            periodSeconds: 30
+          volumeMounts:
+            # subPath entrega arquivo regular; o KE recusa link simbólico. Trocar o Secret exige reinício.
+            - {name: grants, mountPath: /etc/ke/grants.json, subPath: grants.json, readOnly: true}
+            - {name: tmp-ke, mountPath: /tmp}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: ke-models, readOnly: true}
+        - name: grants
+          secret: {secretName: ke-grants, defaultMode: 0440}
+        - name: tmp-ke
+          emptyDir: {sizeLimit: 64Mi}
+        - name: tmp-ollama
+          emptyDir: {sizeLimit: 64Mi}
