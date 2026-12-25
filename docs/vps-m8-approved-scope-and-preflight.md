@@ -1138,3 +1138,11 @@ Pendências pós-GO, que não bloqueiam o fechamento:
 - Renovar os PATs antes de 31/12/2026.
 - Os manifestos públicos não refletem o overlay privado em execução.
 - O failback depende do PC do operador ligado.
+
+## Fase 1 operacional: leitura nos repositórios operacionais, 24/12/2026
+Aprovada pelo operador. GitHub MCP e Repo Research passaram da fixture para sete repositórios (mais a fixture). Somente leitura; a allowlist de ferramentas do Gateway não mudou.
+- Os dois PATs existentes foram editados pelo operador para incluir os repositórios; vencem em 31/12/2026. O de metadados não tem leitura de pull requests.
+- Secrets reaplicados pelo script de provisionamento (chaves internas rotacionadas); os três serviços reiniciados.
+- Verificado dentro do pod do Gateway, com o bearer interno: `repo.list_files` e `github.search_issues` respondem nos sete; três repositórios fora da lista recebem `permission_denied`.
+- Não verificado: cliente OAuth externo (o conector exige novo login), rollback desta mudança.
+- Rollback: restaurar o ConfigMap e o env salvos em `/home/deploy/m9/m8-fase1-rollback` na VPS e reiniciar os dois serviços.

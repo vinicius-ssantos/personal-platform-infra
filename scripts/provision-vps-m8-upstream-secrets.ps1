@@ -3,7 +3,15 @@
 param(
     [switch]$Apply,
     [string]$CredentialEnvFile = (Join-Path $env:LOCALAPPDATA 'PlatformVpsOperations\m8-gateway-oauth-20261218\.env'),
-    [string]$Repository = 'vinicius-ssantos/test-repo-delete-me'
+    # Repositórios que o Repo Research pode ler. O GitHub MCP tem a própria lista, no ConfigMap.
+    [string[]]$Repository = @(
+        'vinicius-ssantos/personal-platform-infra',
+        'vinicius-ssantos/platform-vps-operations',
+        'vinicius-ssantos/agent-orchestrator',
+        'vinicius-ssantos/central-mcp-gateway',
+        'vinicius-ssantos/github-unified-mcp',
+        'vinicius-ssantos/repo-research-mcp',
+        'vinicius-ssantos/engineering-knowledge-engine')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,8 +50,8 @@ function To-SecretData([string]$Value) {
 if (-not (Test-Path -LiteralPath $CredentialEnvFile -PathType Leaf)) {
     throw 'Credential file not found; no Kubernetes request was sent.'
 }
-if ($Repository -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
-    throw 'Repository must be owner/name.'
+foreach ($name in $Repository) {
+    if ($name -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Repository must be owner/name.' }
 }
 
 # Keep GitHub metadata access and repository-content access in separate PATs.
