@@ -10,6 +10,6 @@ resources:
 # agent-orchestrator: commit 64466b2. agent-orchestrator-claude: commit 25dee20 (sem mudança de código).
 images:
   - name: ghcr.io/vinicius-ssantos/agent-orchestrator
-    digest: sha256:1ed837e981c1a839e3bebb90e02c8bed2f5dedd11d89260c85ffbde087583b25
+    digest: sha256:803f29a40a5a3ac847ae559fd6b5e7d125310aefe8e5a39accdd010737a98895
   - name: ghcr.io/vinicius-ssantos/agent-orchestrator-claude
     digest: sha256:bb52f4fe79baf4804f907dd30ceab2649b0ae832ec91280ab357b3e5b392d1f3
