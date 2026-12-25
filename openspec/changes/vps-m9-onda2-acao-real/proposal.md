@@ -67,3 +67,11 @@ Aprovado pelo operador antes de aplicar (PR 481). Imagens do commit `25dee20` do
 - Achado: `workloads.yaml` declarava 0 réplicas para coordinator e worker, que estavam ligados à mão; um apply os desligaria. Corrigido na cópia aplicada e agora no manifesto.
 - Não verificado: retomada de sessão, franquia esgotada, MCP, rollback e a cobrança na conta (conferir em claude.ai/settings/usage).
 - Rollback: escalar `ao-claude-worker` para 0 e revogar a concessão.
+
+## Correção do orçamento no worker (preparada, não aplicada)
+
+- Origem: `agent-orchestrator` PR #55, commit `64466b2`; CI `Imagem` com sucesso nesse SHA. O worker deixa de reivindicar objetivo de orçamento diferente do do grant.
+- Mudança: só o digest de `agent-orchestrator` (coordinator, worker, PR worker e o contêiner AO do worker Claude). Sem migração de banco, sem mudança em Secret ou rede.
+- Aplicação: importar o manifesto amd64 `sha256:803f29a40a5a3ac847ae559fd6b5e7d125310aefe8e5a39accdd010737a98895` no containerd do nó, depois `kubectl apply -k k8s/bootstrap/vps-m9`, sem objetivo em execução.
+- Verificação: quatro deployments prontos com o digest novo, `/healthz` sem reinícios e um objetivo de orçamento alheio permanece com zero tentativas.
+- Rollback: voltar ao digest `sha256:09c04b25a39959e3152444357c1171714a7c42149ec14e83c4a50ecff10ae1a4`, em execução na VPS em 25/12/2026 antes desta mudança. Não ensaiado.
