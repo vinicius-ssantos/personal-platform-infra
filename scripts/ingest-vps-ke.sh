@@ -77,11 +77,30 @@ echo "$line"
 generation=$(echo "$line" | sed 's/.*geracao=\([0-9a-f]*\).*/\1/')
 
 openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' >"$tmp/token"
-hash=$(sha256sum "$tmp/token" | cut -d' ' -f1)
 expires=$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)
-printf '{"grants":[{"tokenSha256":"%s","identity":"operador","repository":"%s","commitSha":"%s","generation":"%s","expiresAt":"%s","revoked":false}]}' \
-  "$hash" "$repo" "$commit" "$generation" "$expires" >"$tmp/grants.json"
-k create secret generic ke-grants --from-file=grants.json="$tmp/grants.json" --dry-run=client -o yaml | k apply -f - >/dev/null
-k create secret generic ke-token --from-file=token="$tmp/token" --dry-run=client -o yaml | k apply -f - >/dev/null
+# Uma concessão e uma credencial por repositório; as dos demais são preservadas.
+k get secret ke-grants ke-token --ignore-not-found -o json >"$tmp/atual.json"
+python3 - "$tmp" "$repo" "$commit" "$generation" "$expires" <<'PY'
+import base64,hashlib,json,sys
+d,repo,commit,generation,expires=sys.argv[1:]
+raw=open(d+"/atual.json").read().strip()
+itens={x["metadata"]["name"]:x.get("data",{}) for x in (json.loads(raw).get("items",[]) if raw else [])}
+dec=lambda v: base64.b64decode(v).decode()
+grants=json.loads(dec(itens["ke-grants"]["grants.json"]))["grants"] if "ke-grants" in itens else []
+tokens={n:dec(v) for n,v in itens.get("ke-token",{}).items()}
+if "token" in tokens: tokens["engineering-knowledge-engine"]=tokens.pop("token")
+token=open(d+"/token").read()
+tokens[repo.split("/")[1]]=token
+grants=[g for g in grants if g["repository"]!=repo]
+grants.append({"tokenSha256":hashlib.sha256(token.encode()).hexdigest(),"identity":"operador","repository":repo,
+               "commitSha":commit,"generation":generation,"expiresAt":expires,"revoked":False})
+def secret(name,data):
+    return {"apiVersion":"v1","kind":"Secret","metadata":{"name":name,"namespace":"knowledge"},"type":"Opaque",
+            "data":{n:base64.b64encode(v.encode()).decode() for n,v in data.items()}}
+json.dump({"apiVersion":"v1","kind":"List","items":[secret("ke-grants",{"grants.json":json.dumps({"grants":grants})}),
+           secret("ke-token",tokens)]},open(d+"/novo.json","w"))
+PY
+# replace/create não grava o conteúdo em anotação, ao contrário do apply.
+if [ -s "$tmp/atual.json" ]; then k replace -f "$tmp/novo.json" >/dev/null 2>&1 || k create -f "$tmp/novo.json" >/dev/null; else k create -f "$tmp/novo.json" >/dev/null; fi
 k rollout restart deploy/ke-context >/dev/null 2>&1 || true
-echo "geracao=$generation expira=$expires (credencial no Secret ke-token)"
+echo "geracao=$generation expira=$expires (credencial no Secret ke-token, chave ${repo#*/})"

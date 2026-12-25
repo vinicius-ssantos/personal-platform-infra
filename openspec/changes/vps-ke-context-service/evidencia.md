@@ -22,3 +22,7 @@ No PowerShell:
     $OutputEncoding=[Text.Encoding]::UTF8; "pergunta" | ssh -i "$HOME\.ssh\hostinger_platform_deploy" deploy@187.127.1.80 'sudo bash ke-deploy/scripts/consultar-vps-ke.sh'
 
 Para reindexar outro commit ou renovar a credencial: `scripts/ingest-vps-ke.sh` (git bundle e manifesto).
+
+## Segundo repositório (25/12/2026)
+
+`personal-platform-infra` no commit `159d0c3`: 100 arquivos (`corpus-infra.json`), 298 trechos. Cada repositório tem a própria credencial; `consultar-vps-ke.sh <nome>` escolhe qual. Uma consulta em cada um respondeu `OK`. Ficaram fora dois documentos acima de 64 KiB, 52 arquivos por falta de espaço e todos os `.sh` e `.py`. Qualidade das respostas sobre o infra: NOT_TESTED.
