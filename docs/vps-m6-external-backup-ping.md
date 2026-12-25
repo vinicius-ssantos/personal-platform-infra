@@ -26,4 +26,4 @@ Remover os dois `ping.conf` e executar `systemctl daemon-reload`.
 ## Evidência, 25/12/2026
 - Units verificadas; checagem `success` antes e depois; nenhum erro de aviso no journal.
 - Falha de teste disparada na VPS: e-mail DOWN às 00:49:42 UTC e e-mail UP às 00:51:13 UTC na caixa do operador.
-- Pendente: o check ainda está com período de 1 dia (deve ser 1 h com 1 h de tolerância), então a ausência de aviso só seria percebida depois de mais de um dia. A ausência de aviso não foi ensaiada.
+- Check `backup-vps` ajustado pela API para período de 1 h e tolerância de 1 h, canal de e-mail. A ausência de aviso não foi ensaiada.
