@@ -5,10 +5,11 @@ resources:
   - workloads.yaml
   - pr.yaml
   - claude.yaml
-# Imagens privadas, sem secret de pull no cluster: os manifestos amd64 do commit 25dee20 do
-# agent-orchestrator (workflow Imagem) são importados no containerd do nó antes do apply.
+# Imagens privadas, sem secret de pull no cluster: os manifestos amd64 do workflow Imagem do
+# agent-orchestrator são importados no containerd do nó antes do apply.
+# agent-orchestrator: commit 64466b2. agent-orchestrator-claude: commit 25dee20 (sem mudança de código).
 images:
   - name: ghcr.io/vinicius-ssantos/agent-orchestrator
-    digest: sha256:09c04b25a39959e3152444357c1171714a7c42149ec14e83c4a50ecff10ae1a4
+    digest: sha256:1ed837e981c1a839e3bebb90e02c8bed2f5dedd11d89260c85ffbde087583b25
   - name: ghcr.io/vinicius-ssantos/agent-orchestrator-claude
     digest: sha256:bb52f4fe79baf4804f907dd30ceab2649b0ae832ec91280ab357b3e5b392d1f3
