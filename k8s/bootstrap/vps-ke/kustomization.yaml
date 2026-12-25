@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - controls.yaml
+  - workloads.yaml
+images:
+  # Manifesto amd64 do commit b745991 do KE, importado no containerd do nó.
+  - name: ghcr.io/vinicius-ssantos/engineering-knowledge-engine
+    digest: sha256:a03b93e904d751dec58e3b9edcf7acba6bf9198c6177f7c5c6a1124a5ee27133

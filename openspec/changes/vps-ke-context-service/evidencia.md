@@ -1,0 +1,24 @@
+# Evidência da implantação (25/12/2026)
+
+- KE: commit `b745991`, imagem amd64 `sha256:a03b93e904d751dec58e3b9edcf7acba6bf9198c6177f7c5c6a1124a5ee27133` (scan sem CRITICAL corrigível no CI).
+- Ollama 0.30.10; modelo com o digest exigido `ac6da0df…`. O 0.40.x reescreve o manifesto e foi descartado.
+- Corpus: o próprio KE, 71 arquivos, 361 trechos. `docs/estrategia/ROADMAP-IMPLEMENTACAO.md` ficou fora (linha acima de 1400 caracteres).
+- Geração `7517c5503385ad3600665ad1c70a171759a1684103593aa582cd5685f0b0df4d`; credencial expira em 24/01/2027.
+
+| Controle | Resultado |
+|---|---|
+| Consulta lexical, vetorial e híbrida (mediana de 6, sequencial) | ~152, ~184 e ~209 ms; máximos 851, 2199 e 254 ms |
+| Sem credencial, credencial falsa, outro commit | 403 |
+| Saída para `1.1.1.1:443` e para a API do cluster | bloqueada |
+| Service e Ingress no namespace | nenhum |
+| Reinício do pod | volta pronto e responde |
+| Memória do pod em repouso | 164 MiB (modelo descarregado) |
+
+NOT_TESTED: carga, concorrência, restauração do banco `ke`, métricas no Prometheus, revogação em produção, uso por agente. A adoção do KE continua ADIAR.
+
+## Uso
+No PowerShell:
+
+    $OutputEncoding=[Text.Encoding]::UTF8; "pergunta" | ssh -i "$HOME\.ssh\hostinger_platform_deploy" deploy@187.127.1.80 'sudo bash ke-deploy/scripts/consultar-vps-ke.sh'
+
+Para reindexar outro commit ou renovar a credencial: `scripts/ingest-vps-ke.sh` (git bundle e manifesto).
