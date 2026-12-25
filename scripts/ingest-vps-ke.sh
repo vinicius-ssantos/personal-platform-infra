@@ -71,7 +71,7 @@ for _ in $(seq 360); do
   code=$(k get pod ke-ingest -o jsonpath='{.status.containerStatuses[?(@.name=="ke")].state.terminated.exitCode}')
   [ -n "$code" ] && break; sleep 5
 done
-line=$(k logs ke-ingest -c ke | grep -o 'ke_v1_publicacao geracao=[0-9a-f]\{64\} chunks=[0-9]* nova=[a-z]*' | tail -1)
+line=$(k logs ke-ingest -c ke | grep -o 'ke_v1_publicacao geracao=[0-9a-f]\{64\} chunks=[0-9]* nova=[a-z]*' | tail -1 || true)
 [ "${code:-1}" = 0 ] && [ -n "$line" ] || { k logs ke-ingest -c ke --tail=20 >&2; exit 1; }
 echo "$line"
 generation=$(echo "$line" | sed 's/.*geracao=\([0-9a-f]*\).*/\1/')
