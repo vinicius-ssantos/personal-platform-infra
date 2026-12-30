@@ -62,7 +62,7 @@ spec:
             sizeLimit: 64Mi
         - name: m8-metrics-token
           secret:
-            secretName: m8-gateway-canary-secrets
+            secretName: cap-m8-gateway-canary-secrets
             defaultMode: 0440
             items:
               - key: GATEWAY_METRICS_TOKEN
