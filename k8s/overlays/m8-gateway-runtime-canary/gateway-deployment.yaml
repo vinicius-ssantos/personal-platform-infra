@@ -36,62 +36,62 @@ spec:
             - name: GATEWAY_PUBLIC_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_PUBLIC_BEARER_TOKEN
             - name: GATEWAY_OAUTH_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_OAUTH_CLIENT_SECRET
             - name: GATEWAY_SESSION_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_SESSION_SECRET
             - name: GATEWAY_OWNER_LOGIN_PASSWORD_HASH
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_OWNER_LOGIN_PASSWORD_HASH
             - name: GATEWAY_METRICS_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_METRICS_TOKEN
             - name: GATEWAY_REDIS_URL
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_REDIS_URL
             - name: GATEWAY_OAUTH_ALLOWED_REDIRECT_URIS
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_OAUTH_ALLOWED_REDIRECT_URIS
             - name: GATEWAY_MCP_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_MCP_BEARER_TOKEN
             - name: GATEWAY_GITHUB_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_GITHUB_TOKEN
             - name: GATEWAY_DEPLOY_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_DEPLOY_API_KEY
             - name: GATEWAY_SOCIAL_ACCESS_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_SOCIAL_ACCESS_TOKEN
             - name: GATEWAY_REPO_RESEARCH_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: GATEWAY_REPO_RESEARCH_API_KEY
           ports:
             - name: http

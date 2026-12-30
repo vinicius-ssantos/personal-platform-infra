@@ -84,10 +84,10 @@ patches:
             mountPath: /app/data
       - op: replace
         path: /spec/template/spec/containers/0/env/8/valueFrom/secretKeyRef/name
-        value: m8-gateway-upstream-auth
+        value: cap-m8-gateway-upstream-auth
       - op: replace
         path: /spec/template/spec/containers/0/env/7/valueFrom/secretKeyRef/name
-        value: m8-gateway-upstream-auth
+        value: cap-m8-gateway-upstream-auth
       - op: replace
         path: /spec/template/spec/containers/0/env/11/valueFrom/secretKeyRef/name
-        value: m8-gateway-upstream-auth
+        value: cap-m8-gateway-upstream-auth

@@ -76,7 +76,7 @@ def verify(docs):
             "Gateway hardening missing")
     refs = [env.get("valueFrom", {}).get("secretKeyRef", {}).get("name")
             for env in container.get("env", []) if env.get("valueFrom", {}).get("secretKeyRef")]
-    require(refs and set(refs) == {"m8-gateway-canary-secrets"},
+    require(refs and set(refs) == {"cap-m8-gateway-canary-secrets"},
             "candidate must use only synthetic canary credentials")
 
     deployments = [doc for doc in docs if doc and doc["kind"] == "Deployment"]
