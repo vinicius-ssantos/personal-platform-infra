@@ -34,7 +34,7 @@ spec:
             - name: TUNNEL_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: platform-tunnel-token
+                  name: cap-platform-tunnel-token
                   key: token
           ports:
             - name: metrics
