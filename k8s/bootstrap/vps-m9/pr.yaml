@@ -34,16 +34,16 @@ spec:
             - {name: AO_DB_USER, value: ao}
             - name: AO_DB_PASSWORD
               valueFrom:
-                secretKeyRef: {name: ao-db, key: password}
+                secretKeyRef: {name: cap-ao-db, key: password}
             - name: AO_WORKER_ID
               valueFrom:
                 fieldRef: {fieldPath: metadata.name}
             - name: AO_GRANT_CREDENTIAL
               valueFrom:
-                secretKeyRef: {name: ao-pr-grant, key: credential}
+                secretKeyRef: {name: cap-ao-pr-grant, key: credential}
             - name: AO_GITHUB_TOKEN
               valueFrom:
-                secretKeyRef: {name: ao-github, key: token}
+                secretKeyRef: {name: cap-ao-github, key: token}
             - {name: AO_GITHUB_PROXY, value: "ao-egress-proxy.engineering.svc.cluster.local:3128"}
           ports:
             - {name: http, containerPort: 8080}

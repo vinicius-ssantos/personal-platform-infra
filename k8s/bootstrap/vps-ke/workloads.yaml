@@ -56,7 +56,7 @@ spec:
             - {name: SPRING_DATASOURCE_USERNAME, value: ke_reader}
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom:
-                secretKeyRef: {name: ke-db, key: reader}
+                secretKeyRef: {name: cap-ke-db, key: reader}
           resources:
             requests: {cpu: 100m, memory: 384Mi}
             limits: {cpu: "1", memory: 768Mi}

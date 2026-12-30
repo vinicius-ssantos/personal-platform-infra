@@ -35,13 +35,13 @@ spec:
             - {name: AO_DB_USER, value: ao}
             - name: AO_DB_PASSWORD
               valueFrom:
-                secretKeyRef: {name: ao-db, key: password}
+                secretKeyRef: {name: cap-ao-db, key: password}
             - name: AO_WORKER_ID
               valueFrom:
                 fieldRef: {fieldPath: metadata.name}
             - name: AO_GRANT_CREDENTIAL
               valueFrom:
-                secretKeyRef: {name: ao-claude-grant, key: credential}
+                secretKeyRef: {name: cap-ao-claude-grant, key: credential}
             - {name: AO_CLAUDE_URL, value: "http://127.0.0.1:8090"}
           ports:
             - {name: http, containerPort: 8080}
@@ -69,7 +69,7 @@ spec:
           env:
             - name: CLAUDE_CODE_OAUTH_TOKEN
               valueFrom:
-                secretKeyRef: {name: ao-claude-oauth, key: token}
+                secretKeyRef: {name: cap-ao-claude-oauth, key: token}
             - {name: HTTPS_PROXY, value: "http://ao-egress-proxy.engineering.svc.cluster.local:3129"}
             - {name: NO_PROXY, value: "127.0.0.1"}
             # Modelo mais barato, a pedido do operador: poupa a franquia da assinatura.

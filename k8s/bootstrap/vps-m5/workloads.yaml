@@ -61,13 +61,13 @@ spec:
             - {name: POSTGRES_INITDB_ARGS, value: "--auth-host=scram-sha-256 --auth-local=peer"}
             - name: POSTGRES_PASSWORD
               valueFrom:
-                secretKeyRef: {name: m5-postgres-admin, key: password}
+                secretKeyRef: {name: cap-m5-postgres-admin, key: password}
             - name: M5_APP_A_PASSWORD
               valueFrom:
-                secretKeyRef: {name: m5-postgres-a, key: password}
+                secretKeyRef: {name: cap-m5-postgres-a, key: password}
             - name: M5_APP_B_PASSWORD
               valueFrom:
-                secretKeyRef: {name: m5-postgres-b, key: password}
+                secretKeyRef: {name: cap-m5-postgres-b, key: password}
           ports:
             - {name: postgres, containerPort: 5432}
           resources:
@@ -148,4 +148,4 @@ spec:
         - name: data
           persistentVolumeClaim: {claimName: redis-data}
         - name: acl
-          secret: {secretName: m5-redis-acl}
+          secret: {secretName: cap-m5-redis-acl}

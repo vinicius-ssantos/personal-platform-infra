@@ -21,10 +21,10 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name
-        value: m8-runtime-github-canary
+        value: cap-m8-runtime-github-canary
       - op: replace
         path: /spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
-        value: m8-runtime-github-canary
+        value: cap-m8-runtime-github-canary
       - op: add
         path: /spec/strategy
         value:
