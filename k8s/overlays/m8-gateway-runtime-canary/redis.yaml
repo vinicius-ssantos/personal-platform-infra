@@ -32,7 +32,7 @@ spec:
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: m8-gateway-canary-secrets
+                  name: cap-m8-gateway-canary-secrets
                   key: REDIS_PASSWORD
           ports:
             - name: redis
