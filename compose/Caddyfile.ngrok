@@ -33,6 +33,37 @@
 			reverse_proxy host.docker.internal:8787
 		}
 
+		# Least-privilege credential for status probes: GET/HEAD on these exact
+		# health paths and nothing else. An unset or empty token matches nothing.
+		@status_health {
+			method GET HEAD
+			path /github-mcp/healthz /deploy-mcp/healthz /social-mcp/health /github-bff/healthz /vos-mcp/health /vos-bff/healthz
+			expression `{env.STATUS_HEALTH_TOKEN} != "" && {http.request.header.X-Status-Health-Token} == {env.STATUS_HEALTH_TOKEN}`
+		}
+		handle @status_health {
+			request_header -X-Status-Health-Token
+			route {
+				handle_path /github-mcp/* {
+					reverse_proxy github-unified-mcp:8765
+				}
+				handle_path /deploy-mcp/* {
+					reverse_proxy deploy-orchestrator-mcp:8000
+				}
+				handle_path /social-mcp/* {
+					reverse_proxy mcp-social:8080
+				}
+				handle_path /github-bff/* {
+					reverse_proxy github-unified-mcp-bff:8000
+				}
+				handle_path /vos-mcp/* {
+					reverse_proxy vos-studio-mcp:8000
+				}
+				handle_path /vos-bff/* {
+					reverse_proxy vos-studio-bff:8000
+				}
+			}
+		}
+
 		@missing_platform_token not {
 			header X-Platform-Token {$PUBLIC_EDGE_TOKEN}
 		}
