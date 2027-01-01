@@ -199,3 +199,18 @@ just k3d-secrets
 
 For VPS, create equivalent `platform-secrets` objects from the encrypted
 secrets flow before waking workloads. Do not commit decrypted Secret manifests.
+
+## Segredos fora do `.env` (CAP)
+
+Quando os segredos locais são geridos pelo Credential Authority, o `.env` fica com os valores vazios e
+os serviços recebem os valores pelo ambiente do processo. O procedimento de subida está na documentação
+do CAP (`docs/security/local-real-secrets.md`, repositório `credential-authority-platform`).
+
+- Não preencha o `.env` de volta.
+- `check-env` e `k3d-secrets` usam o ambiente do processo antes do arquivo, e falham se o valor estiver vazio.
+- O wake proxy usa `--no-recreate`: não recria containers existentes. Mudanças de configuração exigem
+  recriar o serviço explicitamente.
+- `env-rotate-tokens` recusa valores vazios.
+- **Não rode `quick-tunnel-up`, `ngrok-up` nem `k3d-ngrok-up`** nesse modo: eles ainda geram tokens novos
+  e os gravam no `.env`.
+- `docker compose` chamado fora dessas receitas não valida nada.

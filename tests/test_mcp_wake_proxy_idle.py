@@ -93,7 +93,7 @@ class GatewayWakeProxyIdleTests(unittest.TestCase):
             cmd = run.call_args.args[0]
             self.assertEqual(
                 cmd[cmd.index("up"):],
-                ["up", "-d", "--wait", wake.SLOTS["blue"][0], *wake.CORE_SERVICES],
+                ["up", "-d", "--no-recreate", "--wait", wake.SLOTS["blue"][0], *wake.CORE_SERVICES],
             )
             self.assertEqual(self.lifecycle.active, 1)
             self.assertEqual(self.lifecycle.last_service, wake.SLOTS["blue"][0])

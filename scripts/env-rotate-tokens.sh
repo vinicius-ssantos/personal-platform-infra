@@ -23,6 +23,14 @@ if [[ "$ENCODING_ERRORS" -gt 0 ]]; then
   exit 1
 fi
 
+# Valor vazio indica segredo gerido fora do arquivo (CAP): não regravar.
+for key in CENTRAL_MCP_GATEWAY_PUBLIC_BEARER_TOKEN MCP_BEARER_TOKEN; do
+  if ! grep -Eq "^${key}=[^[:space:]]" "$ENV_FILE"; then
+    echo "ERROR: $key está vazio ou ausente em $ENV_FILE; rotação cancelada." >&2
+    exit 1
+  fi
+done
+
 # Backup first
 BACKUP=".env.bak.$(date +%Y%m%d-%H%M%S)"
 cp "$ENV_FILE" "$BACKUP"
