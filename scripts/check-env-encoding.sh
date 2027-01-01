@@ -6,7 +6,7 @@
 # CP1252 (e.g. PowerShell ReadAllText + -replace + WriteAllText on a file
 # with accented comments). Each re-encode multiplies mojibake sequences like
 # "ÃƒÆ’" onto a single line, bloating it to hundreds of KB. Never edit .env
-# that way — use the Edit tool for single keys or scripts/env-rotate-tokens.sh
+# that way — use the Edit tool for single keys
 # for bulk changes.
 #
 # Sets ENCODING_ERRORS to the number of problems found. Caller decides

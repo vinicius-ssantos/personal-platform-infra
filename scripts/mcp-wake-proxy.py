@@ -52,7 +52,7 @@ class Lifecycle:
         with self.lock:
             command = ["docker", "compose", "-f", str(COMPOSE), "--env-file", str(ENV_FILE)]
             for profile in PROFILES: command += ["--profile", profile]
-            subprocess.run(command + ["up", "-d", "--wait", service, *CORE_SERVICES], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=90)
+            subprocess.run(command + ["up", "-d", "--no-recreate", "--wait", service, *CORE_SERVICES], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=90)
             self.last_service = service; self.active += 1; self.last = time.monotonic()
     def release(self) -> None:
         with self.lock: self.active -= 1; self.last = time.monotonic()

@@ -47,11 +47,6 @@ env-init:
 env-backup:
 	cp .env ".env.bak.$(date +%Y%m%d-%H%M%S)"
 
-# Rotate CENTRAL_MCP_GATEWAY_PUBLIC_BEARER_TOKEN and MCP_BEARER_TOKEN safely.
-# Uses sed (line-by-line) to avoid UTF-8 corruption. Backs up .env automatically.
-env-rotate-tokens:
-	bash scripts/env-rotate-tokens.sh
-
 check-env:
 	bash scripts/check-env.sh
 
@@ -140,7 +135,7 @@ compose-upgrade-all: check-env check-warp runtime-overlap-warning
 compose-build-all:
 	docker compose -f compose/docker-compose.yml --env-file .env --profile all build
 
-gateway-restart:
+gateway-restart: check-env
 	docker compose -f compose/docker-compose.yml --env-file .env --profile gateway up -d --force-recreate --wait central-mcp-gateway
 
 # Pull latest gateway image from GHCR then restart. Use this after CI has finished building.
@@ -148,13 +143,13 @@ gateway-pull-restart:
 	docker compose -f compose/docker-compose.yml --env-file .env pull central-mcp-gateway
 	just gateway-restart
 
-gateway-promote-blue:
+gateway-promote-blue: check-env
 	powershell.exe -ExecutionPolicy Bypass -File scripts/gateway-bluegreen-promote.ps1 -Target blue
 
-gateway-promote-green:
+gateway-promote-green: check-env
 	powershell.exe -ExecutionPolicy Bypass -File scripts/gateway-bluegreen-promote.ps1 -Target green
 
-facade-restart:
+facade-restart: check-env
 	docker compose -f compose/docker-compose.yml --env-file .env up -d --force-recreate --no-deps --wait higgsfield-facade
 
 # Pull latest higgsfield-facade image from GHCR then restart. Use this after CI has finished building.
@@ -162,7 +157,7 @@ facade-pull-restart:
 	docker compose -f compose/docker-compose.yml --env-file .env pull higgsfield-facade
 	just facade-restart
 
-vos-celery-restart:
+vos-celery-restart: check-env
 	docker compose -f compose/docker-compose.yml --env-file .env up -d --force-recreate --no-deps --wait vos-celery-worker
 
 quick-tunnel-up:

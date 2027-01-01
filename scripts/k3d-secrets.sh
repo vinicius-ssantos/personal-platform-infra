@@ -26,7 +26,12 @@ fi
 _get() {
   local key="$1"
   local value
-  value="$(grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '\r' || true)"
+  # O ambiente do processo (ex.: CAP) tem precedência sobre o arquivo.
+  if [[ -n "${!key+x}" ]]; then
+    value="${!key}"
+  else
+    value="$(grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '\r' || true)"
+  fi
   if [[ "$value" == \"*\" && "$value" == *\" ]]; then
     value="${value:1:${#value}-2}"
   elif [[ "$value" == \'*\' && "$value" == *\' ]]; then
@@ -50,6 +55,14 @@ REPO_RESEARCH_GITHUB_TOKEN="$(_get REPO_RESEARCH_GITHUB_TOKEN)"
 REPO_RESEARCH_ALLOWED_REPOSITORIES="$(_get REPO_RESEARCH_ALLOWED_REPOSITORIES)"
 R2_ENDPOINT="$(_get R2_ENDPOINT)"
 R2_BUCKET="$(_get R2_BUCKET)"
+
+# Valor vazio sobrescreveria o Secret já existente no cluster: abortar.
+for var in GITHUB_TOKEN MCP_BEARER_TOKEN MCP_SERVER_API_KEY SOCIAL_MCP_ACCESS_TOKEN CENTRAL_MCP_GATEWAY_PUBLIC_BEARER_TOKEN CENTRAL_MCP_GATEWAY_SESSION_SECRET CENTRAL_MCP_GATEWAY_ADMIN_TOKEN SANDBOX_API_KEY REPO_RESEARCH_SIDECAR_API_KEY REPO_RESEARCH_GITHUB_TOKEN; do
+  if [[ -z "${!var}" ]]; then
+    echo "ERROR: $var está vazio; nenhum Secret foi alterado." >&2
+    exit 1
+  fi
+done
 
 # Warn for any token still at placeholder value
 WARN=0

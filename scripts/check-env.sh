@@ -57,14 +57,25 @@ if [[ "$ERRORS" -gt 0 ]]; then
 fi
 # --- End encoding sanity check -----------------------------------------------
 
+# Valor efetivo: como no Compose, o ambiente do processo (ex.: injetado pelo CAP)
+# tem precedência sobre o arquivo de env, mesmo quando está definido e vazio.
+effective_value() {
+  local key="$1"
+  if [[ -n "${!key+x}" ]]; then
+    printf '%s' "${!key}"
+  else
+    grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '\r' || true
+  fi
+}
+
 for key in "${required_keys[@]}"; do
-  if ! grep -Eq "^${key}=" "$ENV_FILE"; then
+  if [[ -z "${!key+x}" ]] && ! grep -Eq "^${key}=" "$ENV_FILE"; then
     echo "MISSING: $key"
     ERRORS=$((ERRORS + 1))
     continue
   fi
 
-  value="$(grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+  value="$(effective_value "$key")"
   if [[ -z "$value" || "$value" == "change-me" || "$value" == "paste-"* ]]; then
     echo "DEFAULT: $key needs a real value"
     ERRORS=$((ERRORS + 1))
@@ -74,7 +85,7 @@ done
 validate_json_array_of_strings() {
   local key="$1"
   local value
-  value="$(grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2-)"
+  value="$(effective_value "$key")"
 
   if [[ "$value" == \'*\' || "$value" == \"*\" ]]; then
     value="${value:1:${#value}-2}"
