@@ -26,19 +26,6 @@ else {
 
 $ActiveRoutes = if ($FullStack) { $Routes } else { @() }
 
-function New-HexToken([int]$Bytes = 32) {
-    $buffer = New-Object byte[] $Bytes
-    $rng = [System.Security.Cryptography.RNGCryptoServiceProvider]::Create()
-    try {
-        $rng.GetBytes($buffer)
-    }
-    finally {
-        $rng.Dispose()
-    }
-
-    -join ($buffer | ForEach-Object { $_.ToString("x2") })
-}
-
 function Get-CommandPath([string]$Name) {
     $cmd = Get-Command $Name -ErrorAction SilentlyContinue
     if ($cmd) {
@@ -169,18 +156,16 @@ if (-not (Test-Path $EnvFile)) {
 $currentEnv = Read-EnvMap $EnvFile
 $initialValues = @{}
 
-if (Test-Placeholder $currentEnv["GITHUB_TOKEN"]) {
-    $ghToken = (& gh auth token 2>$null).Trim()
-    if (Test-Placeholder $ghToken) {
-        throw "GITHUB_TOKEN is missing and gh auth token is not available. Run gh auth login or set GITHUB_TOKEN in .env."
-    }
-    $initialValues["GITHUB_TOKEN"] = $ghToken
+# Secrets come from the process environment (CAP) or from the env file. This script
+# never generates them and never writes them to the env file.
+$missing = @()
+foreach ($key in @("GITHUB_TOKEN", "MCP_BEARER_TOKEN", "MCP_SERVER_API_KEY", "SOCIAL_MCP_ACCESS_TOKEN", "PUBLIC_EDGE_TOKEN")) {
+    $fromProcess = [Environment]::GetEnvironmentVariable($key, "Process")
+    if ($null -ne $fromProcess) { $currentEnv[$key] = $fromProcess }
+    if (Test-Placeholder $currentEnv[$key]) { $missing += $key }
 }
-
-foreach ($key in @("MCP_BEARER_TOKEN", "MCP_SERVER_API_KEY", "SOCIAL_MCP_ACCESS_TOKEN", "PUBLIC_EDGE_TOKEN")) {
-    if (Test-Placeholder $currentEnv[$key]) {
-        $initialValues[$key] = New-HexToken
-    }
+if ($missing.Count -gt 0) {
+    throw "Missing secrets: $($missing -join ', '). Start through CAP (docs/secrets.md)."
 }
 
 if ($initialValues.Count -gt 0) {

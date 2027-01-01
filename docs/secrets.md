@@ -202,15 +202,36 @@ secrets flow before waking workloads. Do not commit decrypted Secret manifests.
 
 ## Segredos fora do `.env` (CAP)
 
-Quando os segredos locais são geridos pelo Credential Authority, o `.env` fica com os valores vazios e
-os serviços recebem os valores pelo ambiente do processo. O procedimento de subida está na documentação
-do CAP (`docs/security/local-real-secrets.md`, repositório `credential-authority-platform`).
+Direção: os segredos locais ficam no Credential Authority (repositório `credential-authority-platform`) e o
+`.env` guarda só configuração. Os scripts ainda leem o `.env` quando a variável não está no ambiente: é a
+saída de emergência. Regras e limites do CAP: `docs/security/local-real-secrets.md` daquele repositório.
 
-- Não preencha o `.env` de volta.
-- `check-env` e `k3d-secrets` usam o ambiente do processo antes do arquivo, e falham se o valor estiver vazio.
-- O wake proxy usa `--no-recreate`: não recria containers existentes. Mudanças de configuração exigem
-  recriar o serviço explicitamente.
-- `env-rotate-tokens` recusa valores vazios.
-- **Não rode `quick-tunnel-up`, `ngrok-up` nem `k3d-ngrok-up`** nesse modo: eles ainda geram tokens novos
-  e os gravam no `.env`.
+- O uso com segredos reais **termina em 2027-06-30**, salvo nova decisão do dono.
+- Não há recuperação independente. **Guarde os valores também fora do CAP** (gerenciador de senhas).
+- Os comandos do CAP são executados só pelo dono. Nenhum agente roda, lê ou recebe valores.
+
+### Subir serviços
+
+Na raiz deste repositório, com a chave de unseal copiada (`cap.json` fica fora deste repositório, ao lado do
+checkout do CAP):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File <checkout-do-cap>\deploy\cap-up.ps1 SERVICO [SERVICO...]
+```
+
+O `cap-up.ps1` usa `--force-recreate --no-deps`: **liste também as dependências** que precisam ser recriadas.
+Ele não passa pelo `just`, então o `check-env` não roda.
+
+### Recuperação sem o CAP
+
+Preencha no `.env`, a partir do gerenciador de senhas, só os valores dos serviços que precisa subir e use as
+receitas `just`. Depois, esvazie de novo.
+
+### O que muda nos scripts
+
+- `check-env` e `k3d-secrets` usam o ambiente do processo antes do arquivo e falham com valor vazio.
+- `quick-tunnel-up`, `ngrok-up` e `k3d-ngrok-up` não geram mais tokens: falham se faltar algum.
+- O wake proxy usa `--no-recreate`: containers existentes voltam com o ambiente com que foram criados. Um
+  container que ainda não existe nasceria sem segredos; crie-o antes pelo `cap-up.ps1`.
+- `env-rotate-tokens` foi removido. Para trocar um token, troque o valor no CAP e recrie os serviços.
 - `docker compose` chamado fora dessas receitas não valida nada.

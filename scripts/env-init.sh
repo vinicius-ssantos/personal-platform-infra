@@ -11,7 +11,8 @@ cp .env.example .env
 cat <<'MSG'
 .env created from .env.example.
 
-Fill these values before starting services:
+Secrets held by CAP stay empty in .env (see docs/secrets.md).
+Without CAP, fill these values before starting services:
   GITHUB_TOKEN             - https://github.com/settings/tokens (repo, read:packages)
   MCP_BEARER_TOKEN         - local bearer token, e.g. openssl rand -hex 32
   MCP_SERVER_API_KEY       - local deploy token, e.g. openssl rand -hex 32
