@@ -82,6 +82,9 @@ jobs:
       - name: Verify the VPS gateway Secret template matches the Deployment
         run: python3 -m unittest discover -s tests -p 'test_vps_secret_templates.py' -v
 
+      - name: Verify the health-only edge credential against a real Caddy
+        run: python3 -m unittest discover -s tests -p 'test_caddy_status_health.py' -v
+
       - name: Run semantic policy checks
         run: bash scripts/check-policy.sh
 

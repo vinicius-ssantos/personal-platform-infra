@@ -852,6 +852,8 @@ services:
       - "0.0.0.0:8088:8080"
     environment:
       PUBLIC_EDGE_TOKEN: ${PUBLIC_EDGE_TOKEN}
+      # Optional, health-only. Empty keeps the health credential disabled.
+      STATUS_HEALTH_TOKEN: ${STATUS_HEALTH_TOKEN:-}
     volumes:
       - ./Caddyfile.ngrok:/etc/caddy/Caddyfile:ro
     restart: unless-stopped

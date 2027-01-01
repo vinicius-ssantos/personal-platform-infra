@@ -468,7 +468,17 @@ request to the services:
 X-Platform-Token: <PUBLIC_EDGE_TOKEN>
 ```
 
-`just ngrok-up` generates `PUBLIC_EDGE_TOKEN` in `.env` when it is missing.
+`just ngrok-up` falha se `PUBLIC_EDGE_TOKEN` estiver ausente.
+
+### Credencial só para health (status board)
+
+`X-Status-Health-Token: <STATUS_HEALTH_TOKEN>` libera apenas `GET`/`HEAD` em `/github-mcp/healthz`,
+`/deploy-mcp/healthz`, `/social-mcp/health`, `/github-bff/healthz`, `/vos-mcp/health` e `/vos-bff/healthz`.
+O `PUBLIC_EDGE_TOKEN` continua valendo. Gere um valor próprio (`openssl rand -hex 32`), nunca igual ao da
+plataforma; sem valor, a credencial fica desativada.
+
+Ativação: definir o valor, recriar o proxy, passar o status board (`personal-platform-status-board`) a enviar
+o novo header e só então trocar o `PUBLIC_EDGE_TOKEN` que o board conhecia.
 This blocks anonymous use before traffic reaches the MCP/BFF containers. Ngrok
 may still count rejected requests against free-tier request limits because they
 already reached the ngrok edge, so keep the public URL private and stop ngrok
